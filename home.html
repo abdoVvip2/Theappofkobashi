@@ -527,6 +527,7 @@
             <div class="greeting-block">
                 <div class="time-period" id="timePeriod"></div>
                 <h2 id="greetingText"></h2>
+                <button type="button" id="editNameBtn" onclick="editUserName()" aria-label="تعديل اسم الأستاذ" style="margin-top:6px;border:none;background:rgba(255,255,255,.18);color:inherit;font:inherit;font-weight:700;font-size:.8rem;padding:5px 12px;border-radius:99px;cursor:pointer">تعديل الاسم</button>
             </div>
             <div class="hero-logo">
                 <i class="fas fa-star"></i>
@@ -628,9 +629,9 @@
             <div class="icon-wrap"><i class="fas fa-cloud-arrow-up"></i></div>
             <span>نسخ احتياطي</span>
         </a>
-        <a href="sup.html" class="grid-item item-pink">
-            <div class="icon-wrap"><i class="fas fa-headset"></i></div>
-            <span>خدمة العملاء</span>
+        <a href="https://www.facebook.com/profile.php?id=61594390691119" target="_blank" rel="noopener" class="grid-item item-pink">
+            <div class="icon-wrap"><i class="fab fa-facebook-f"></i></div>
+            <span>تواصل مع المطور</span>
         </a>
     </div>
 
@@ -992,6 +993,15 @@
             localStorage.setItem("kanashi_user_name", val);
             // عند أول تسجيل للاسم نسجّل البوابة تلقائياً
             markGatePassed();
+            location.reload();
+        }
+    };
+
+    window.editUserName = function () {
+        const old = localStorage.getItem("kanashi_user_name") || "";
+        const n = prompt("اسم الأستاذ (يظهر في التحية وعلى البطاقات):", old);
+        if (n !== null && n.trim()) {
+            localStorage.setItem("kanashi_user_name", n.trim());
             location.reload();
         }
     };

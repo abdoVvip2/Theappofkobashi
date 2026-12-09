@@ -51,7 +51,12 @@ select,input[type=text]{width:100%;padding:13px 12px;border:2px solid #e2e8f0;bo
   <div class="panel">
     <label for="grp">الفوج</label>
     <select id="grp"></select>
-    <button class="btn" id="camBtn" onclick="toggleCam()">تشغيل الكاميرا</button>
+    <button class="btn" id="camBtn" onclick="unlockAudio();toggleCam()">تشغيل الكاميرا</button>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+      <label class="chk" style="flex:1;margin:0;display:flex;gap:8px;align-items:center;font-weight:800;color:var(--dark)"><input type="checkbox" id="soundChk" style="width:22px;height:22px"> صفير عالٍ عند المسح</label>
+      <button class="btn sec" style="width:auto;padding:10px 16px" onclick="testSound()">اختبار الصوت</button>
+    </div>
+    <p class="note" style="margin:8px 0 0">ارفع صوت الوسائط في هاتفك إلى الحد الأقصى ليُسمع الصفير وسط الضجيج.</p>
   </div>
 
   <div class="cam" id="cam"><video id="video" playsinline muted></video><div class="frame"></div></div>
@@ -95,10 +100,33 @@ let students=[], groups=[], recent=[], stream=null, timer=null, detector=null, l
 
 const resEl=document.getElementById("res");
 function show(kind,html){resEl.className="res "+kind;resEl.innerHTML=html;resEl.style.display="block";}
-function feedback(ok){
-  try{navigator.vibrate&&navigator.vibrate(ok?80:[60,60,60]);}catch(e){}
-  try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.frequency.value=ok?880:300;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close();},ok?120:260);}catch(e){}
+/* ───── صفير عالٍ يُسمع وسط الضجيج ───── */
+let ac=null;
+function unlockAudio(){
+  try{ if(!ac) ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==="suspended") ac.resume(); }catch(e){}
 }
+function tone(freq,start,dur,type){
+  if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||"square"; o.frequency.value=freq;
+  const t=ac.currentTime+start;
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(1,t+0.01);
+  g.gain.setValueAtTime(1,t+dur-0.02); g.gain.linearRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+function soundOn(){ try{ return localStorage.getItem("kanashi_scan_sound")!=="off"; }catch(e){ return true; } }
+function feedback(ok){
+  try{ navigator.vibrate&&navigator.vibrate(ok?[200]:[250,100,250,100,250]); }catch(e){}
+  if(!soundOn()) return;
+  unlockAudio();
+  if(ok){            // نجاح: ثلاث صفرات حادة (3 كيلوهرتز) قوية
+    tone(3000,0,0.16); tone(3000,0.22,0.16); tone(3000,0.44,0.30);
+  }else{             // خطأ: صفارة إنذار متناوبة طويلة
+    tone(1500,0,0.28); tone(700,0.30,0.28); tone(1500,0.60,0.28); tone(700,0.90,0.28);
+  }
+}
+function toggleSound(on){ try{localStorage.setItem("kanashi_scan_sound",on?"on":"off");}catch(e){} }
+function testSound(){ unlockAudio(); const was=soundOn(); if(!was){toggleSound(true);} feedback(true); setTimeout(()=>feedback(false),900); if(!was) setTimeout(()=>toggleSound(false),2600); }
 
 function parseCode(raw){
   raw=String(raw||"").trim();
@@ -225,6 +253,8 @@ async function manualMark(){const v=document.getElementById("manual").value;if(v
   const sel=document.getElementById("grp");
   sel.innerHTML='<option value="__all">كل الأفواج</option>'+groups.map(g=>`<option value="${esc(g.name)}">${esc(g.name)}</option>`).join("");
   sel.onchange=refreshManual;refreshManual();renderList();
+  const sc=document.getElementById("soundChk");sc.checked=soundOn();sc.onchange=e=>toggleSound(e.target.checked);
+  document.body.addEventListener("click",unlockAudio,{once:true});
   document.getElementById("support").textContent="قراءة QR بالكاميرا تعمل في Chrome على أندرويد وأغلب متصفحات سطح المكتب الحديثة، وتحتاج رابطًا آمنًا (https). كل البيانات تُحفظ على جهازك فقط.";
   window.addEventListener("pagehide",stopCam);
 })();

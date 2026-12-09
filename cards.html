@@ -29,7 +29,7 @@ select,input[type=text]{width:100%;padding:13px 12px;border:2px solid #e2e8f0;bo
 .id-top{position:relative;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;padding:1.8mm 3.5mm;display:flex;align-items:center;gap:2.2mm;min-height:10.5mm}
 .id-logo{height:7.5mm;max-width:14mm;object-fit:contain;flex-shrink:0}
 .id-school{font-weight:900;font-size:3.8mm;line-height:1.2;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.id-owner{font-weight:600;font-size:2.7mm;opacity:.92;max-width:26mm;text-align:left;line-height:1.25}
+.id-owner{font-weight:700;font-size:2.9mm;opacity:.95;max-width:30mm;text-align:left;line-height:1.3}.id-owner small{font-weight:500;font-size:2.4mm;opacity:.85}
 .id-body{position:relative;flex:1;display:flex;align-items:center;gap:3mm;padding:2.5mm 3.5mm}
 .id-info{flex:1;min-width:0}
 .id-name{font-size:5.2mm;font-weight:900;line-height:1.3;word-break:break-word}
@@ -85,8 +85,10 @@ input[type=range]{width:100%;margin-bottom:12px}
 
       <label for="school">اسم المدرسة أو المؤسسة</label>
       <input type="text" id="school" maxlength="40" placeholder="مثال: مدرسة النجاح للدعم">
-      <label for="owner">اسم الأستاذ أو سطر إضافي</label>
-      <input type="text" id="owner" maxlength="40" placeholder="مثال: أ. كريم — الرياضيات">
+      <label for="teacher">اسم الأستاذ (يمكنك تعديله في أي وقت)</label>
+      <input type="text" id="teacher" maxlength="40" placeholder="مثال: أ. كريم بن علي">
+      <label for="owner">سطر إضافي (المادة، الهاتف...) — اختياري</label>
+      <input type="text" id="owner" maxlength="40" placeholder="مثال: الرياضيات — 0555 00 00 00">
 
       <label>الشعار أو الصورة (يظهر في شريط البطاقة)</label>
       <div class="filebtn"><label class="fb">اختيار صورة<input type="file" accept="image/*" id="logoFile"></label><button onclick="clearImg('logo')">حذف</button></div>
@@ -124,7 +126,7 @@ const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const payload=s=>"KANASHI:1:"+s.id;
 
 /* ───── إعدادات التخصيص ───── */
-const DEFAULTS={school:"",owner:"",logo:"",bg:"",bgOp:15,c1:"#14275f",c2:"#2563eb",acc:"#f59e0b",ctext:"#0f172a",cbg:"#ffffff",showGroup:true,showId:true};
+const DEFAULTS={school:"",teacher:"",owner:"",logo:"",bg:"",bgOp:15,c1:"#14275f",c2:"#2563eb",acc:"#f59e0b",ctext:"#0f172a",cbg:"#ffffff",showGroup:true,showId:true};
 const PRESETS=[
  {n:"أزرق",c1:"#14275f",c2:"#2563eb",acc:"#f59e0b",ctext:"#0f172a",cbg:"#ffffff"},
  {n:"أخضر",c1:"#064e3b",c2:"#16a34a",acc:"#facc15",ctext:"#052e16",cbg:"#f0fdf4"},
@@ -136,16 +138,17 @@ const PRESETS=[
 let cfg=Object.assign({},DEFAULTS);
 function loadCfg(){
   try{const raw=localStorage.getItem("kanashi_card_cfg");if(raw)cfg=Object.assign({},DEFAULTS,JSON.parse(raw));
-      else{cfg.owner=localStorage.getItem("kanashi_card_owner")||localStorage.getItem("kanashi_user_name")||"";}}catch(e){}
+      else{cfg.owner=localStorage.getItem("kanashi_card_owner")||"";}
+      if(!cfg.teacher)cfg.teacher=localStorage.getItem("kanashi_user_name")||"";}catch(e){}
 }
 function saveCfg(){try{localStorage.setItem("kanashi_card_cfg",JSON.stringify(cfg));}catch(e){alert("الصورة كبيرة والذاكرة ممتلئة، لم يُحفظ التخصيص بعد إغلاق الصفحة. جرّب صورة أصغر.");}}
 function syncControls(){
-  for(const k of ["school","owner","c1","c2","acc","ctext","cbg"]) document.getElementById(k).value=cfg[k];
+  for(const k of ["school","teacher","owner","c1","c2","acc","ctext","cbg"]) document.getElementById(k).value=cfg[k];
   document.getElementById("bgOp").value=cfg.bgOp;document.getElementById("bgOpV").textContent=cfg.bgOp+"%";
   document.getElementById("showGroup").checked=!!cfg.showGroup;document.getElementById("showId").checked=!!cfg.showId;
 }
 function bindControls(){
-  for(const k of ["school","owner","c1","c2","acc","ctext","cbg"]) document.getElementById(k).addEventListener("input",e=>{cfg[k]=e.target.value;saveCfg();render();});
+  for(const k of ["school","teacher","owner","c1","c2","acc","ctext","cbg"]) document.getElementById(k).addEventListener("input",e=>{cfg[k]=e.target.value;if(k==="teacher"&&e.target.value.trim()){try{localStorage.setItem("kanashi_user_name",e.target.value.trim());}catch(_){}}saveCfg();render();});
   document.getElementById("bgOp").addEventListener("input",e=>{cfg.bgOp=Number(e.target.value);document.getElementById("bgOpV").textContent=cfg.bgOp+"%";saveCfg();render();});
   for(const k of ["showGroup","showId"]) document.getElementById(k).addEventListener("change",e=>{cfg[k]=e.target.checked;saveCfg();render();});
   document.getElementById("logoFile").addEventListener("change",e=>pickImg(e,"logo",320,"image/png"));
@@ -183,7 +186,7 @@ function render(){
       <div class="id-top">
         ${cfg.logo?`<img class="id-logo" alt="" src="${cfg.logo}">`:""}
         <span class="id-school">${esc(cfg.school||"كناشي")}</span>
-        <span class="id-owner">${esc(cfg.owner)}</span>
+        <span class="id-owner">${esc(cfg.teacher)}${cfg.owner?"<br><small>"+esc(cfg.owner)+"</small>":""}</span>
       </div>
       <div class="id-body">
         <div class="id-info"><div class="id-name">${esc(s.name)}</div>${cfg.showGroup?`<div class="id-group">${esc(s.group||"")}</div>`:""}${cfg.showId?`<div class="id-no">ID ${esc(s.id)}</div>`:""}</div>
@@ -212,7 +215,9 @@ async function downloadPng(id){
   let rx=W-40;
   if(logo){const hh=84,ww=Math.min(170,logo.width*hh/logo.height),hh2=ww*logo.height/logo.width;x.drawImage(logo,rx-ww,(TOP-hh2)/2,ww,hh2);rx-=ww+22;}
   x.fillStyle="#fff";x.textAlign="right";x.font="900 46px "+F;x.fillText(cfg.school||"كناشي",rx,TOP/2,Math.max(200,rx-330));
-  x.textAlign="left";x.font="600 28px "+F;x.fillText(cfg.owner||"",40,TOP/2,300);
+  x.textAlign="left";
+  if(cfg.owner){x.font="700 30px "+F;x.fillText(cfg.teacher||"",40,TOP/2-16,300);x.globalAlpha=.85;x.font="500 24px "+F;x.fillText(cfg.owner,40,TOP/2+22,300);x.globalAlpha=1;}
+  else{x.font="700 30px "+F;x.fillText(cfg.teacher||"",40,TOP/2,300);}
   // QR على خلفية بيضاء
   x.fillStyle="#fff";rr(x,34,TOP+22,420,420,22);x.fill();
   KQR.draw(x,44,TOP+32,400,payload(s),{border:1});
