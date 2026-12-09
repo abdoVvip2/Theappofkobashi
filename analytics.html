@@ -108,7 +108,7 @@
 <button class="btn-print" onclick="window.print()"><i class="fas fa-file-pdf"></i> استخراج تقرير PDF</button>
 
 <script>
-    const DB_NAME = "kanashi_db";
+    const DB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db");
     const DB_VERSION = 2; // تم رفع الإصدار لضمان تحديث المخازن
     let db = null;
 

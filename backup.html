@@ -415,7 +415,7 @@ const BACKUP_PAGE_URL = "https://theappofkobashi.vercel.app/backup.html";
    الاتصال بقاعدة بيانات IndexedDB (نفس قاعدة بقية صفحات التطبيق)
    هنا يتخزن التلاميذ والأفواج والمصاريف — وليس في localStorage
    ============================================================ */
-const IDB_NAME = "kanashi_db";
+const IDB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db");
 const IDB_VERSION = 2;
 const IDB_STORES = ["students", "groups", "expenses"];
 let idb = null;

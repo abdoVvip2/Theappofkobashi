@@ -222,7 +222,7 @@
         return lat(val) + '%';
     }
 
-    const DB_NAME = "kanashi_db", DB_VERSION = 2;
+    const DB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db"), DB_VERSION = 2;
     const STORE_STUDENTS = "students", STORE_GROUPS = "groups";
     let db = null;
     let pendingRenewId = null, pendingGroupObj = null;
@@ -319,7 +319,7 @@
                 return `
                 <div class="student-card ${isD ? 'has-debt' : ''}">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span class="student-name">${s.name}</span>
+                        <span class="student-name">${s.name}${(()=>{const f=att.filter(v=>v!=="").length;return f>=maxSessions?' <small style="color:#dc2626;font-weight:800">· انتهت الدورة</small>':(f===maxSessions-1&&f>0?' <small style="color:#d97706;font-weight:800">· الحصة الأخيرة</small>':'');})()}</span>
                         <span class="debt-badge ${isD ? 'unpaid' : 'paid'}">${isD ? debtStr + ' دج' : 'خالص'}</span>
                     </div>
                     <div class="attendance-boxes">${boxesHTML}</div>
@@ -454,6 +454,7 @@
         }
 
         await putItem(STORE_STUDENTS, s);
+        if (isCash) KReceipts.toast(KReceipts.add({ studentId: s.id, name: s.name, group: s.group, amount: Number(g.price), kind: "cycle", remainingDebt: 0 }));
         closeModal('first-session-modal');
         renderUI();
     }
@@ -507,6 +508,7 @@
         }
 
         await putItem(STORE_STUDENTS, s);
+        if (isCash) KReceipts.toast(KReceipts.add({ studentId: s.id, name: s.name, group: s.group, amount: Number(g.price), kind: "cycle", remainingDebt: 0 }));
         closeModal('renew-modal');
         renderUI();
     }
@@ -542,10 +544,12 @@
     async function payDebt(stId) {
         const students = await getAll(STORE_STUDENTS);
         const s = students.find(x => x.id === stId);
-        s.paid = (Number(s.paid)||0) + (Number(s.debt)||0);
+        const payAmount = Number(s.debt)||0;
+        s.paid = (Number(s.paid)||0) + payAmount;
         s.debt = 0;
         s.paymentMode = "cash";
         await putItem(STORE_STUDENTS, s);
+        if (payAmount > 0) KReceipts.toast(KReceipts.add({ studentId: s.id, name: s.name, group: s.group, amount: payAmount, kind: "debt", remainingDebt: 0 }));
         renderUI();
     }
 
@@ -554,6 +558,7 @@
 
     openDB().then(() => renderUI());
 </script>
+<script src="receipts.js"></script>
 <script src="pwa.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>التجديدات - كناشي</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--white:#fff;--blue:#2563eb;--slate:#64748b;--dark:#0f172a;--green:#16a34a;--red:#dc2626;--orange:#d97706}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:var(--bg);font-family:'Cairo','Segoe UI',Tahoma,sans-serif;color:var(--dark);font-variant-numeric:lining-nums}
+.wrap{max-width:600px;margin:0 auto;padding-bottom:40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.back{width:44px;height:44px;border-radius:14px;background:var(--white);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--dark);font-size:1.3rem}
+.top h1{font-size:1.15rem;margin:0;font-weight:900}
+.sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.sum div{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px 6px;text-align:center;font-weight:700;font-size:.78rem;color:var(--slate)}
+.sum b{display:block;font-size:1.5rem;color:var(--dark);font-weight:900}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tab{border:none;background:#e2e8f0;color:var(--dark);font:inherit;font-weight:800;padding:9px 16px;border-radius:99px;cursor:pointer;font-size:.88rem}
+.tab.on{background:var(--blue);color:#fff}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:14px;margin-bottom:10px}
+.card .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .n{font-weight:900;font-size:1.02rem}.card small{color:var(--slate);font-weight:600;display:block}
+.badge{padding:5px 12px;border-radius:99px;font-weight:800;font-size:.78rem;white-space:nowrap}
+.b-end{background:#fee2e2;color:#991b1b}.b-last{background:#fef3c7;color:#92400e}.b-debt{background:#ede9fe;color:#5b21b6}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.acts a{flex:1;min-width:90px;text-align:center;text-decoration:none;font-weight:800;font-size:.85rem;padding:11px 8px;border-radius:12px;color:#fff}
+.wa{background:#16a34a}.ph{background:#0ea5e9}.go{background:#475569}
+.empty{text-align:center;color:var(--slate);padding:40px 10px;font-weight:700}
+.tpl{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:14px}
+.tpl label{display:block;font-weight:800;font-size:.82rem;color:var(--slate);margin-bottom:6px}
+.tpl textarea{width:100%;min-height:92px;border:2px solid #e2e8f0;border-radius:12px;padding:10px;font:inherit;font-size:.95rem;background:#f8fafc;resize:vertical}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="home.html" aria-label="رجوع">›</a><h1>التجديدات والديون</h1></div>
+  <div class="sum"><div><b id="sEnd">0</b>انتهت دورتهم</div><div><b id="sLast">0</b>حصة أخيرة</div><div><b id="sDebt">0</b>عليهم دين</div></div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-f="all">الكل</button><button class="tab" data-f="end">انتهت الدورة</button><button class="tab" data-f="last">الحصة الأخيرة</button><button class="tab" data-f="debt">الديون</button>
+  </div>
+  <div id="list"><div class="empty">جارٍ التحميل...</div></div>
+  <div class="tpl"><label for="tpl">نص رسالة التذكير (يمكنك تعديله — {الاسم} {الأستاذ} {الدين})</label>
+    <textarea id="tpl"></textarea></div>
+</div>
+<script src="receipts.js"></script>
+<script>
+const demo=()=>{try{return localStorage.getItem("kanashi_demo")==="1"}catch(e){return false}};
+const DB_NAME=demo()?"kanashi_demo_db":"kanashi_db";
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DEF_TPL="السلام عليكم، ولي أمر التلميذ {الاسم}. نذكّركم بأن دورة {الاسم} مع {الأستاذ} {الدين} نرجو التجديد. شكرًا لثقتكم.";
+let rows=[], filter="all";
+function getAll(db,s){return new Promise(res=>{try{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>res([]);}catch(e){res([]);}});}
+function status(s,g){
+  const n=(g&&g.sessionsCount)||4, att=s.attendance||[];
+  const filled=att.filter(v=>v&&v!=="").length;
+  let st=null;
+  if(filled>=n&&filled>0) st="end"; else if(filled===n-1&&filled>0) st="last";
+  return {st,filled,n};
+}
+function msg(r){
+  const t=localStorage.getItem("kanashi_renew_tpl")||DEF_TPL;
+  const teacher=localStorage.getItem("kanashi_user_name")||"الأستاذ";
+  const debt=Number(r.s.debt)>0?`وعليه دين قدره ${r.s.debt} دج،`:"";
+  return t.replace(/\{الاسم\}/g,r.s.name).replace(/\{الأستاذ\}/g,teacher).replace(/\{الدين\}/g,debt).replace(/\s+،/g,"،").replace(/\s{2,}/g," ");
+}
+function draw(){
+  const l=rows.filter(r=>filter==="all"||(filter==="end"&&r.st==="end")||(filter==="last"&&r.st==="last")||(filter==="debt"&&Number(r.s.debt)>0));
+  document.getElementById("list").innerHTML=l.length?l.map(r=>{
+    const b=[];if(r.st==="end")b.push('<span class="badge b-end">انتهت الدورة</span>');if(r.st==="last")b.push('<span class="badge b-last">الحصة الأخيرة</span>');if(Number(r.s.debt)>0)b.push(`<span class="badge b-debt">دين ${r.s.debt} دج</span>`);
+    const wa=r.s.phone?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(r.s.phone)}?text=${encodeURIComponent(msg(r))}">تذكير واتساب</a><a class="ph" href="tel:${esc(r.s.phone)}">اتصال</a>`:"";
+    return `<div class="card"><div class="h"><div><div class="n">${esc(r.s.name)}</div><small>${esc(r.s.group||"")} · ${r.filled} من ${r.n} حصص</small></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${b.join("")}</div></div><div class="acts">${wa}<a class="go" href="subs.html">فتح التسجيلات</a></div></div>`;}).join(""):'<div class="empty">لا يوجد تلاميذ في هذه الحالة. ممتاز!</div>';
+}
+(async function(){
+  const tpl=document.getElementById("tpl");tpl.value=localStorage.getItem("kanashi_renew_tpl")||DEF_TPL;
+  tpl.oninput=()=>{try{localStorage.setItem("kanashi_renew_tpl",tpl.value)}catch(e){}draw();};
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));draw();});
+  let db;try{db=await new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,2);r.onupgradeneeded=()=>{for(const n of["students","groups","expenses"])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:"id"});};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}catch(e){document.getElementById("list").innerHTML='<div class="empty">تعذر فتح قاعدة البيانات.</div>';return;}
+  const students=await getAll(db,"students"),groups=await getAll(db,"groups");
+  rows=students.map(s=>{const g=groups.find(x=>x.name===s.group);const t=status(s,g);return Object.assign({s},t);})
+    .filter(r=>r.st||Number(r.s.debt)>0)
+    .sort((a,b)=>({end:0,last:1}[a.st]??2)-({end:0,last:1}[b.st]??2)||Number(b.s.debt||0)-Number(a.s.debt||0));
+  document.getElementById("sEnd").textContent=rows.filter(r=>r.st==="end").length;
+  document.getElementById("sLast").textContent=rows.filter(r=>r.st==="last").length;
+  document.getElementById("sDebt").textContent=rows.filter(r=>Number(r.s.debt)>0).length;
+  draw();
+})();
+</script>
+<script src="pwa.js" defer></script>
+</body>
+</html>

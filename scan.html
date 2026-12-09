@@ -86,7 +86,7 @@ select,input[type=text]{width:100%;padding:13px 12px;border:2px solid #e2e8f0;bo
 </div></div>
 
 <script>
-const DB_NAME="kanashi_db", DB_VERSION=2;
+const DB_NAME=(localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db"), DB_VERSION=2;
 let db=null;
 function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);
   r.onupgradeneeded=()=>{for(const n of ["students","groups","expenses"]) if(!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n,{keyPath:"id"});};
@@ -173,6 +173,7 @@ async function choosePay(isCash){
   if(!s.cycleStartDate)s.cycleStartDate=Date.now();
   if(!s.registeredAt)s.registeredAt=Date.now();
   await applyPresent(s,g,0);
+  if(isCash) KReceipts.toast(KReceipts.add({studentId:s.id,name:s.name,group:s.group,amount:Number(g.price||0),kind:"cycle",remainingDebt:0}));
 }
 
 async function applyPresent(s,g,idx){
@@ -181,7 +182,8 @@ async function applyPresent(s,g,idx){
   if(s.paymentMode==="debt") s.debt=(Number(s.debt)||0)+Math.round(Number(g.price||0)/n);
   await putItem("students",s);
   feedback(true);
-  show("ok",`<b>${esc(s.name)}</b><small>تم تسجيل الحضور — الحصة ${idx+1} من ${n}${s.paymentMode==="debt"&&Number(s.debt)>0?" · الدين: "+s.debt+" دج":""}</small>`);
+  const left=n-(idx+1);
+  show("ok",`<b>${esc(s.name)}</b><small>تم تسجيل الحضور — الحصة ${idx+1} من ${n}${s.paymentMode==="debt"&&Number(s.debt)>0?" · الدين: "+s.debt+" دج":""}</small>${left===0?'<small style="color:#9a3412;font-weight:900">هذه آخر حصة في دورته — ذكّره بالتجديد</small>':(left===1?'<small style="color:#9a3412;font-weight:900">تبقّت حصة واحدة قبل نهاية دورته</small>':'')}`);
   recent.unshift({name:s.name,time:new Date().toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"}),slot:`${idx+1}/${n}`});
   renderList(); refreshManual();
 }
@@ -259,6 +261,7 @@ async function manualMark(){const v=document.getElementById("manual").value;if(v
   window.addEventListener("pagehide",stopCam);
 })();
 </script>
+<script src="receipts.js"></script>
 <script src="pwa.js" defer></script>
 </body>
 </html>

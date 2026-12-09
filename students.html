@@ -362,7 +362,7 @@ function lat(v) { return String(v).replace(/[٠١٢٣٤٥٦٧٨٩]/g, d => '٠١
 function fmtMoney(v) { return lat(Number(v||0).toLocaleString('en-US')) + ' دج'; }
 
 // ══ IndexedDB ══
-const DB_NAME = "kanashi_db", DB_VERSION = 2;
+const DB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db"), DB_VERSION = 2;
 const STORE_STUDENTS = "students", STORE_GROUPS = "groups";
 let db = null;
 
@@ -728,7 +728,7 @@ function renderList(students) {
             </div>
             <div class="action-grid">
                 ${s.phone ? `
-                    <a href="https://wa.me/${s.phone}" class="btn-op btn-wa" title="واتساب"><i class="fab fa-whatsapp"></i></a>
+                    <a href="https://wa.me/${waNum(s.phone)}" class="btn-op btn-wa" title="واتساب"><i class="fab fa-whatsapp"></i></a>
                     <a href="tel:${s.phone}"           class="btn-op btn-ph" title="اتصال"><i class="fas fa-phone-alt"></i></a>` : ''}
                 <button class="btn-op btn-ar" onclick="openArchive(${s.id})" title="الأرشيف"><i class="fas fa-history"></i></button>
                 <button class="btn-op btn-ed" onclick="openModal(${s.id})"   title="تعديل"><i class="fas fa-user-edit"></i></button>
@@ -748,6 +748,7 @@ openDB().then(() => render()).catch(err => {
         `<div class="loading" style="color:var(--red);">خطأ في قاعدة البيانات: ${err.message}</div>`;
 });
 </script>
+<script src="receipts.js"></script>
 <script src="pwa.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إيصال دفع - كناشي</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--white:#fff;--blue:#2563eb;--slate:#64748b;--dark:#0f172a;--green:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:var(--bg);font-family:'Cairo','Segoe UI',Tahoma,sans-serif;color:var(--dark)}
+.wrap{max-width:560px;margin:0 auto;padding-bottom:40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.back{width:44px;height:44px;border-radius:14px;background:var(--white);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--dark);font-size:1.3rem}
+.top h1{font-size:1.15rem;margin:0;font-weight:900}
+.paper{background:#fff;border-radius:18px;padding:10px;border:1px solid #e2e8f0;margin-bottom:14px}
+.paper canvas{width:100%;height:auto;display:block;border-radius:10px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:none;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:.95rem;cursor:pointer;background:var(--blue);color:#fff;text-align:center;text-decoration:none;display:block}
+.btn.sec{background:#e2e8f0;color:var(--dark)} .btn.wa{background:#16a34a}
+.search{width:100%;padding:13px 12px;border:2px solid #e2e8f0;border-radius:12px;font:inherit;font-size:1rem;background:#fff;margin-bottom:12px}
+.item{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:10px;text-decoration:none;color:inherit}
+.item .no{background:#eff6ff;color:var(--blue);font-weight:900;border-radius:12px;padding:8px 12px;min-width:54px;text-align:center}
+.item .mid{flex:1;font-weight:800}.item small{display:block;color:var(--slate);font-weight:600}
+.item b{color:var(--green);font-size:1.05rem}
+.empty{text-align:center;color:var(--slate);padding:40px 10px;font-weight:700}
+@media print{body{background:#fff;padding:0}.top,.btns,.search{display:none!important}.paper{border:none;padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="receipt.html" id="backBtn" aria-label="رجوع">›</a><h1 id="ttl">سجل الإيصالات</h1></div>
+  <div id="view"></div>
+</div>
+<script src="receipts.js"></script>
+<script>
+const demo=()=>{try{return localStorage.getItem("kanashi_demo")==="1"}catch(e){return false}};
+const DB_NAME=demo()?"kanashi_demo_db":"kanashi_db";
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("en-US");
+const dateStr=ts=>{const d=new Date(ts);return d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear();};
+const timeStr=ts=>new Date(ts).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+function cfg(){try{return Object.assign({school:"",teacher:"",owner:"",logo:"",c1:"#14275f",c2:"#2563eb",acc:"#f59e0b"},JSON.parse(localStorage.getItem("kanashi_card_cfg")||"{}"));}catch(e){return {school:"",teacher:"",owner:"",logo:"",c1:"#14275f",c2:"#2563eb",acc:"#f59e0b"};}}
+function getStudentPhone(id){return new Promise(res=>{try{const r=indexedDB.open(DB_NAME,2);r.onsuccess=()=>{try{const q=r.result.transaction("students").objectStore("students").get(id);q.onsuccess=()=>res(q.result&&q.result.phone||"");q.onerror=()=>res("");}catch(e){res("");}};r.onerror=()=>res("");}catch(e){res("");}});}
+const loadImg=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
+const F="Cairo,'Segoe UI',Tahoma,sans-serif";
+
+async function drawReceipt(rec,canvas){
+  const c=cfg(),W=900,H=1160,x=canvas.getContext("2d");canvas.width=W;canvas.height=H;
+  if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+  const logo=await loadImg(c.logo);
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  const g=x.createLinearGradient(W,0,0,0);g.addColorStop(0,c.c1);g.addColorStop(1,c.c2);x.fillStyle=g;x.fillRect(0,0,W,170);
+  x.fillStyle=c.acc;x.fillRect(0,170,W,10);
+  x.direction="rtl";x.textBaseline="middle";
+  let rx=W-50;
+  if(logo){const hh=100,ww=Math.min(190,logo.width*hh/logo.height),h2=ww*logo.height/logo.width;x.drawImage(logo,rx-ww,(170-h2)/2,ww,h2);rx-=ww+24;}
+  x.fillStyle="#fff";x.textAlign="right";x.font="900 52px "+F;x.fillText(c.school||"كناشي",rx,70,rx-60);
+  x.font="600 30px "+F;x.globalAlpha=.9;x.fillText([c.teacher,c.owner].filter(Boolean).join(" — "),rx,122,rx-60);x.globalAlpha=1;
+  x.fillStyle="#0f172a";x.textAlign="center";x.font="900 64px "+F;x.fillText("إيصال دفع",W/2,262);
+  x.fillStyle="#64748b";x.font="700 30px "+F;x.fillText("رقم "+rec.no+"  ·  "+dateStr(rec.ts)+"  ·  "+timeStr(rec.ts),W/2,322);
+  x.strokeStyle="#e2e8f0";x.lineWidth=3;x.beginPath();x.moveTo(60,366);x.lineTo(W-60,366);x.stroke();
+  const rows=[["التلميذ",rec.name],["الفوج",rec.group||"—"],["البيان",rec.kind==="debt"?"تسوية دين":"دفعة دورة (دفع مسبق)"]];
+  let y=430;
+  rows.forEach(([k,v])=>{x.textAlign="right";x.fillStyle="#64748b";x.font="700 34px "+F;x.fillText(k,W-70,y);x.fillStyle="#0f172a";x.font="900 40px "+F;x.textAlign="left";x.fillText(v,70,y,520);y+=92;});
+  // المبلغ
+  x.fillStyle="#f0fdf4";x.strokeStyle="#86efac";x.lineWidth=4;
+  const bx=60,by=y+10,bw=W-120,bh=200,r=28;x.beginPath();x.moveTo(bx+r,by);x.arcTo(bx+bw,by,bx+bw,by+bh,r);x.arcTo(bx+bw,by+bh,bx,by+bh,r);x.arcTo(bx,by+bh,bx,by,r);x.arcTo(bx,by,bx+bw,by,r);x.closePath();x.fill();x.stroke();
+  x.fillStyle="#166534";x.textAlign="center";x.font="700 34px "+F;x.fillText("المبلغ المدفوع",W/2,by+52);
+  x.font="900 100px "+F;x.fillText(fmt(rec.amount)+" دج",W/2,by+135);
+  y=by+bh+70;
+  x.textAlign="right";x.fillStyle="#64748b";x.font="700 32px "+F;x.fillText("الدين المتبقي بعد هذه الدفعة",W-70,y);
+  x.textAlign="left";x.fillStyle=Number(rec.remainingDebt)>0?"#dc2626":"#16a34a";x.font="900 40px "+F;x.fillText(Number(rec.remainingDebt)>0?fmt(rec.remainingDebt)+" دج":"لا يوجد",70,y);
+  // توقيع
+  x.strokeStyle="#cbd5e1";x.lineWidth=2;x.beginPath();x.moveTo(W-330,H-150);x.lineTo(W-70,H-150);x.stroke();
+  x.textAlign="center";x.fillStyle="#64748b";x.font="600 28px "+F;x.fillText("توقيع الأستاذ",W-200,H-112);
+  x.textAlign="left";x.fillStyle="#cbd5e1";x.font="700 26px "+F;x.fillText("كناشي",70,H-112);
+}
+
+function showList(){
+  document.getElementById("ttl").textContent="سجل الإيصالات";document.getElementById("backBtn").href="home.html";
+  const all=KReceipts.list().slice().reverse();
+  const v=document.getElementById("view");
+  v.innerHTML=`<input class="search" id="q" placeholder="بحث باسم التلميذ أو رقم الإيصال"><div id="lst"></div>`;
+  const draw=()=>{const q=document.getElementById("q").value.trim();
+    const l=all.filter(r=>!q||String(r.name).includes(q)||String(r.no)===q);
+    document.getElementById("lst").innerHTML=l.length?l.map(r=>`<a class="item" href="receipt.html?no=${r.no}"><div class="no">#${r.no}</div><div class="mid">${esc(r.name)}<small>${esc(r.group||"")} · ${dateStr(r.ts)} · ${r.kind==="debt"?"تسوية دين":"دفعة دورة"}</small></div><b>${fmt(r.amount)} دج</b></a>`).join(""):'<div class="empty">لا توجد إيصالات بعد. تُنشأ تلقائيًا عند تسجيل أي دفعة.</div>';};
+  document.getElementById("q").oninput=draw;draw();
+}
+
+async function showOne(no){
+  const rec=KReceipts.get(no);
+  const v=document.getElementById("view");
+  if(!rec){v.innerHTML='<div class="empty">الإيصال غير موجود.</div>';return;}
+  document.getElementById("ttl").textContent="إيصال رقم "+rec.no;document.getElementById("backBtn").href="receipt.html";
+  v.innerHTML=`<div class="paper"><canvas id="cv"></canvas></div>
+   <div class="btns"><button class="btn" id="dl">تحميل كصورة</button><button class="btn sec" id="sh">مشاركة</button><button class="btn sec" onclick="window.print()">طباعة</button><a class="btn wa" id="wa" href="#" style="display:none">إرسال عبر واتساب</a></div>`;
+  const cv=document.getElementById("cv");await drawReceipt(rec,cv);
+  const blob=()=>new Promise(r=>cv.toBlob(r,"image/png"));
+  document.getElementById("dl").onclick=async()=>{const b=await blob();const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="إيصال_"+rec.no+".png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+  document.getElementById("sh").onclick=async()=>{const b=await blob();const f=new File([b],"receipt-"+rec.no+".png",{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"إيصال دفع"});return;}}catch(e){return;}
+    alert("المشاركة المباشرة غير مدعومة في هذا المتصفح، استعمل «تحميل كصورة» ثم أرسلها.");};
+  const phone=rec.studentId?await getStudentPhone(rec.studentId):"";
+  if(phone){const c=cfg();const msg=`السلام عليكم، إيصال دفع رقم ${rec.no} بتاريخ ${dateStr(rec.ts)}:\nالتلميذ: ${rec.name}\nالمبلغ المدفوع: ${fmt(rec.amount)} دج\nالدين المتبقي: ${Number(rec.remainingDebt)>0?fmt(rec.remainingDebt)+" دج":"لا يوجد"}\n${c.school||c.teacher||""}`.trim();
+    const a=document.getElementById("wa");a.style.display="block";a.href="https://wa.me/"+waNum(phone)+"?text="+encodeURIComponent(msg);a.target="_blank";a.rel="noopener";}
+}
+(function(){const no=new URLSearchParams(location.search).get("no");no?showOne(no):showList();})();
+</script>
+<script src="pwa.js" defer></script>
+</body>
+</html>

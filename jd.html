@@ -369,7 +369,7 @@
         };
 
         /* ---------- الاتصال بقاعدة بيانات الأفواج (نفس قاعدة الصفحة الرئيسية) ---------- */
-        const GROUPS_DB_NAME = "kanashi_db";
+        const GROUPS_DB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db");
         const GROUPS_DB_VERSION = 2;
         let groupsDb = null;
         let GROUP_SESSIONS = {}; // dayId -> array of sessions (للقراءة فقط، مصدرها الأفواج)

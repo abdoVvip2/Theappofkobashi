@@ -422,7 +422,7 @@
     }
 
     // ===================== IndexedDB =====================
-    const DB_NAME = "kanashi_db", DB_VERSION = 2;
+    const DB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db"), DB_VERSION = 2;
     const STORE_STUDENTS = "students", STORE_GROUPS = "groups";
     let db = null;
 

@@ -483,6 +483,7 @@
         .st-lic.low i { background:var(--orange-light); color:var(--orange); }
         .st-bak i { background:var(--orange-light); color:var(--orange); }
         .st-ins i { background:var(--blue-light); color:var(--blue); }
+        .st-ren i { background:#fee2e2; color:#dc2626; }
         .st-ins button { border:none; background:var(--blue); color:#fff; font-family:inherit; font-weight:800; padding:8px 14px; border-radius:10px; cursor:pointer; }
         .dev-link { display:block; text-align:center; color:var(--text-muted); font-size:.8rem; font-weight:700; margin-top:18px; text-decoration:none; }
         .dev-link i { color:#1877f2; margin-left:6px; }
@@ -560,6 +561,11 @@
             <div class="s-main" id="stBackupText"></div>
             <span><i class="fas fa-chevron-left" style="width:auto;height:auto;background:none;color:var(--text-muted)"></i></span>
         </a>
+        <a class="status-item st-ren" id="stRenew" href="renewals.html" style="display:none">
+            <i class="fas fa-calendar-check"></i>
+            <div class="s-main" id="stRenewText"></div>
+            <span><i class="fas fa-chevron-left" style="width:auto;height:auto;background:none;color:var(--text-muted)"></i></span>
+        </a>
         <div class="status-item st-ins" id="stInstall" style="display:none">
             <i class="fas fa-mobile-screen-button"></i>
             <div class="s-main">ثبّت كناشي على جهازك<small>يعمل دون إنترنت ويفتح كتطبيق مستقل</small></div>
@@ -617,6 +623,10 @@
             <div class="icon-wrap"><i class="fas fa-file-pdf"></i></div>
             <span>سجل الوثائق</span>
         </a>
+        <a href="receipt.html" class="grid-item item-orange">
+            <div class="icon-wrap"><i class="fas fa-receipt"></i></div>
+            <span>الإيصالات</span>
+        </a>
         <a href="scan.html" class="grid-item item-green">
             <div class="icon-wrap"><i class="fas fa-qrcode"></i></div>
             <span>مسح الحضور</span>
@@ -643,6 +653,7 @@
     </div>
 
     <a class="dev-link" href="https://www.facebook.com/profile.php?id=61594390691119" target="_blank" rel="noopener"><i class="fab fa-facebook"></i> تواصل مع المطور</a>
+    <a class="dev-link" href="#" onclick="KDemo.enable();return false;"><i class="fas fa-flask" style="color:#f59e0b"></i> جرّب التطبيق ببيانات تجريبية</a>
 
 </div>
 
@@ -774,7 +785,7 @@
     }
 
     /* ── قاعدة البيانات ── */
-    const DB_NAME = "kanashi_db";
+    const DB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db");
     const DB_VERSION = 2;
     let db = null;
 
@@ -1043,12 +1054,27 @@
                 : "آخر نسخة احتياطية قبل " + days + " يومًا<small>يُنصح بتحديثها أسبوعيًا</small>";
         }
     } catch(e) {}
+    // 3) تنبيه نهاية الدورات
+    try {
+        const dbn = localStorage.getItem("kanashi_demo")==="1" ? "kanashi_demo_db" : "kanashi_db";
+        const db = await new Promise((res, rej) => { const r = indexedDB.open(dbn, 2); r.onupgradeneeded = () => { for (const n of ["students","groups","expenses"]) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, { keyPath: "id" }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(); });
+        const all = s => new Promise(res => { try { const q = db.transaction(s).objectStore(s).getAll(); q.onsuccess = () => res(q.result); q.onerror = () => res([]); } catch(e) { res([]); } });
+        const sts = await all("students"), grs = await all("groups");
+        let end = 0, last = 0;
+        sts.forEach(s => { const g = grs.find(x => x.name === s.group); const n = (g && g.sessionsCount) || 4; const f = (s.attendance || []).filter(v => v && v !== "").length; if (f >= n && f > 0) end++; else if (f === n - 1 && f > 0) last++; });
+        db.close();
+        if (end + last > 0) {
+            document.getElementById("stRenew").style.display = "flex";
+            document.getElementById("stRenewText").innerHTML = (end ? end + " تلميذ انتهت دورتهم" : "") + (end && last ? " · " : "") + (last ? last + " في حصتهم الأخيرة" : "") + "<small>اضغط لتذكير أولياء الأمور بالتجديد</small>";
+        }
+    } catch(e) {}
 })();
-// 3) تثبيت التطبيق
+// 4) تثبيت التطبيق
 document.addEventListener("kanashi-installable", () => { document.getElementById("stInstall").style.display = "flex"; });
 document.addEventListener("kanashi-installed",  () => { document.getElementById("stInstall").style.display = "none"; });
 function installApp(){ if (window.kanashiInstall) window.kanashiInstall(); }
 </script>
+<script src="receipts.js"></script>
 <script src="pwa.js" defer></script>
 </body>
 </html>
