@@ -4,8 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>مستخرج تقارير كناشي Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         :root {
             --dark: #0f172a; --blue: #2563eb; --bg: #f8fafc;
@@ -85,11 +89,11 @@
         .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #e2e8f0; }
         table {
             width: 100%; border-collapse: collapse;
-            font-size: 0.88rem; min-width: 360px;
+            font-size: 0.85rem; min-width: 0;
         }
         th, td {
             border-bottom: 1px solid #f1f5f9;
-            padding: 10px 8px; text-align: center;
+            padding: 10px 4px; text-align: center;
         }
         th {
             background: #f8fafc; color: var(--slate);
@@ -126,6 +130,10 @@
             transition: background 0.15s, transform 0.1s;
         }
         .btn-export:hover  { background: #1d4ed8; }
+        .export-row { display:flex; gap:10px; }
+        .export-row .btn-export { flex:1; width:auto; white-space:nowrap; font-size:.9rem; padding:13px 8px; gap:6px; }
+        .btn-csv { background:#16a34a; } .btn-csv:hover { background:#15803d; }
+        .btn-export:disabled { opacity:.6; cursor:wait; }
         .btn-export:active { transform: scale(0.98); }
 
         /* no data */
@@ -151,7 +159,7 @@
         <div class="header-icon"><i class="fas fa-file-invoice"></i></div>
         <div>
             <h1>مركز استخراج التقارير</h1>
-            <p>اختر الفوج لتوليد وثيقة PDF رسمية</p>
+            <p>اختر الفوج لتحميل التقرير كملف PDF أو Excel على جهازك</p>
         </div>
     </div>
 
@@ -189,9 +197,11 @@
             return;
         }
 
-        groups.forEach(g => {
+        window.__reports = [];
+        groups.forEach((g, gi) => {
             const gSt = students.filter(s => s.group === g.name);
             const maxSess = g.sessionsCount || 4;
+            window.__reports[gi] = { g, gSt };
             const groupDiv = document.createElement("div");
             groupDiv.className = "group-card";
 
@@ -238,43 +248,142 @@
                         <tbody>${rows}</tbody>
                     </table>
                 </div>
-                <button class="btn-export" onclick='sendToExternalSite(${JSON.stringify(g)}, ${JSON.stringify(gSt)})'>
-                    <i class="fas fa-paper-plane"></i> إرسال للمستخرج وطباعة PDF
-                </button>
+                <div class="export-row">
+                    <button class="btn-export" onclick="downloadPdf(${gi}, this)">
+                        <i class="fas fa-file-pdf"></i> تحميل PDF
+                    </button>
+                    <button class="btn-export btn-csv" onclick="downloadCsv(${gi})">
+                        <i class="fas fa-file-excel"></i> تحميل Excel
+                    </button>
+                </div>
             `;
             container.appendChild(groupDiv);
         });
     }
 
-    function sendToExternalSite(group, students) {
-        const maxSess = group.sessionsCount || 4;
-        const reportData = {
-            "التقرير": `سجل الحضور الشهري - فوج ${group.name}`,
-            "التاريخ": new Date().toLocaleDateString('ar-DZ'),
-            "بيانات_الجدول": students.map(s => {
-                let row = { "الاسم": s.name };
-                for (let i = 0; i < maxSess; i++) {
-                    const st = s.attendance && s.attendance[i];
-                    row[`حصة ${i+1}`] = st === 'present' ? 'حاضر' : st === 'absent' ? 'غائب' : st === 'absent-free' ? 'غائب°' : '-';
-                }
-                row["حالة الدفع"] = Number(s.debt) > 0 ? `دين: ${s.debt}` : "خالص";
-                return row;
-            })
-        };
+    // ═══ كل التقارير تُولَّد وتُحمَّل محليًا على الجهاز — لا يُرسل أي شيء إلى الخارج ═══
+    const STATUS_AR = { 'present': 'حاضر', 'absent': 'غائب', 'absent-free': 'غائب°' };
 
+    function reportRows(group, students) {
+        const maxSess = group.sessionsCount || 4;
+        const head = ["الاسم"];
+        for (let i = 0; i < maxSess; i++) head.push("حصة " + (i + 1));
+        head.push("حالة الدفع");
+        const rows = students.map(s => {
+            const r = [s.name];
+            for (let i = 0; i < maxSess; i++) r.push(STATUS_AR[s.attendance && s.attendance[i]] || "-");
+            r.push(Number(s.debt) > 0 ? "دين: " + s.debt + " دج" : "خالص");
+            return r;
+        });
+        return { head, rows };
+    }
+
+    function safeFileName(n) { return String(n).replace(/[^؀-ۿa-zA-Z0-9 _-]/g, "").trim().replace(/\s+/g, "_") || "تقرير"; }
+
+    function saveBlob(blob, name) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    // ── Excel (CSV مع BOM ليفتح بالعربية صحيحًا) ──
+    function downloadCsv(i) {
+        const { g, gSt } = window.__reports[i];
+        const { head, rows } = reportRows(g, gSt);
+        const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+        const lines = [[`سجل الحضور - فوج ${g.name}`], [`التاريخ: ${new Date().toLocaleDateString('ar-DZ')}`], head, ...rows]
+            .map(r => r.map(q).join(","));
+        saveBlob(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }), `${safeFileName(g.name)}.csv`);
+    }
+
+    // ── عنصر التقرير المخفي الذي يُصوَّر إلى PDF ──
+    function buildReportEl(group, students) {
+        const { head, rows } = reportRows(group, students);
+        const el = document.createElement("div");
+        el.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0f172a;padding:40px;direction:rtl;font-family:'Cairo','Segoe UI',Tahoma,sans-serif;box-sizing:border-box;";
+        const th = head.map(h => `<th style="border:1px solid #cbd5e1;background:#eff6ff;padding:8px 4px;font-size:13px;">${h}</th>`).join("");
+        const trs = rows.map(r => "<tr>" + r.map((c, k) =>
+            `<td style="border:1px solid #e2e8f0;padding:7px 4px;font-size:13px;text-align:${k===0?'right':'center'};${c==='غائب'?'color:#dc2626;':''}${c==='حاضر'?'color:#16a34a;':''}">${c}</td>`).join("") + "</tr>").join("");
+        el.innerHTML = `
+            <div style="border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:18px;">
+                <div style="font-size:22px;font-weight:900;">سجل الحضور الشهري</div>
+                <div style="font-size:15px;color:#475569;margin-top:4px;">فوج ${group.name} · ${students.length} تلميذ · ${new Date().toLocaleDateString('ar-DZ')}</div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table>
+            <div style="margin-top:18px;font-size:11px;color:#94a3b8;text-align:left;">كناشي Pro</div>`;
+        document.body.appendChild(el);
+        return el;
+    }
+
+    // ── بناء ملف PDF يدويًا من صور JPEG (بدون أي مكتبة أو خادم) ──
+    function buildPdf(pages) {
+        const enc = new TextEncoder(), chunks = [], offsets = [];
+        let len = 0;
+        const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; chunks.push(b); len += b.length; };
+        const W = 595.28, H = 841.89, n = pages.length;
+        push("%PDF-1.4\n");
+        offsets[1] = len; push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+        offsets[2] = len;
+        push(`2 0 obj\n<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => (3 + i * 3) + " 0 R").join(" ")}] >>\nendobj\n`);
+        pages.forEach((p, i) => {
+            const pg = 3 + i * 3, ct = pg + 1, im = pg + 2;
+            offsets[pg] = len;
+            push(`${pg} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>\nendobj\n`);
+            const content = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+            offsets[ct] = len;
+            push(`${ct} 0 obj\n<< /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n`);
+            offsets[im] = len;
+            push(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.data.length} >>\nstream\n`);
+            push(p.data); push("\nendstream\nendobj\n");
+        });
+        const total = 2 + n * 3, xrefAt = len;
+        let x = `xref\n0 ${total + 1}\n0000000000 65535 f \n`;
+        for (let k = 1; k <= total; k++) x += String(offsets[k]).padStart(10, "0") + " 00000 n \n";
+        push(x + `trailer\n<< /Size ${total + 1} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF`);
+        return new Blob(chunks, { type: "application/pdf" });
+    }
+
+    function canvasToPages(canvas) {
+        const pageH = Math.round(canvas.width * 841.89 / 595.28);
+        const out = [];
+        for (let y = 0; y < canvas.height; y += pageH) {
+            const pc = document.createElement("canvas");
+            pc.width = canvas.width; pc.height = pageH;
+            const ctx = pc.getContext("2d");
+            ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, pc.width, pc.height);
+            ctx.drawImage(canvas, 0, y, canvas.width, Math.min(pageH, canvas.height - y), 0, 0, canvas.width, Math.min(pageH, canvas.height - y));
+            const b64 = pc.toDataURL("image/jpeg", 0.92).split(",")[1];
+            const bin = atob(b64), data = new Uint8Array(bin.length);
+            for (let k = 0; k < bin.length; k++) data[k] = bin.charCodeAt(k);
+            out.push({ data, w: pc.width, h: pc.height });
+        }
+        return out;
+    }
+
+    async function downloadPdf(i, btn) {
+        const { g, gSt } = window.__reports[i];
+        const label = btn.innerHTML;
+        btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جارٍ التجهيز...';
+        const el = buildReportEl(g, gSt);
         try {
-            const jsonStr   = JSON.stringify(reportData);
-            const bytes     = new TextEncoder().encode(jsonStr);
-            let binary = "";
-            bytes.forEach(b => binary += String.fromCharCode(b));
-            const encodedData = btoa(binary);
-            window.open(`https://abdovvip2.github.io/Moja/?data=${encodedData}`, '_blank');
+            if (typeof html2canvas === "undefined") throw new Error("no-lib");
+            if (document.fonts && document.fonts.ready) await document.fonts.ready;
+            const canvas = await html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+            saveBlob(buildPdf(canvasToPages(canvas)), `${safeFileName(g.name)}.pdf`);
         } catch (e) {
-            alert("فشل تشفير البيانات. تأكد من حجم البيانات.");
+            // احتياط: إذا تعذّر تحميل مكتبة التصوير (أول استعمال دون إنترنت) نفتح نسخة للطباعة محليًا
+            const w = window.open("", "_blank");
+            if (w) { w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${g.name}</title></head><body>${el.outerHTML.replace('position:fixed;left:-10000px;top:0;','')}</body></html>`); w.document.close(); setTimeout(() => w.print(), 400); }
+            else alert("تعذر إنشاء الملف. جرّب تحميل Excel بدلًا منه.");
+        } finally {
+            el.remove(); btn.disabled = false; btn.innerHTML = label;
         }
     }
 
     window.onload = loadReports;
 </script>
+<script src="pwa.js" defer></script>
 </body>
 </html>

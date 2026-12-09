@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق كناشي</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
@@ -353,7 +356,7 @@
             background: linear-gradient(90deg, var(--blue-mid), var(--blue-deep));
             border-radius: 99px;
             width: 0%;
-            animation: fill 2s linear forwards;
+            animation: fill 3s linear forwards;
         }
 
         @keyframes fill { to { width: 100%; } }
@@ -384,6 +387,13 @@
 
         .timer-display i { font-size: 1.1rem; }
 
+        .license-info { margin-top: 16px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 12px 14px; display: none; text-align: right; }
+        .li-row { display: flex; align-items: center; gap: 8px; color: #0c4a6e; font-weight: 700; font-size: 0.92rem; }
+        .li-row b { margin-inline-start: auto; color: var(--blue-deep); font-size: 1.05rem; }
+        .li-row.small { font-weight: 500; font-size: 0.8rem; color: #64748b; margin-top: 6px; }
+        .li-row.small.ok i { color: var(--green); } .li-row.small.off i { color: var(--gold); }
+        .btn-enter { margin-top: 14px; }
+
         /* disabled */
         .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none !important; }
     </style>
@@ -400,7 +410,12 @@
         </div>
         <div id="successTitle" class="success-title">تم التحقق بنجاح!</div>
         <div id="successSub" class="success-sub">جاري تحويلك إلى التطبيق...</div>
+        <div id="licenseInfo" class="license-info">
+            <div class="li-row"><i class="fas fa-hourglass-half"></i><span>المتبقي من الاشتراك</span><b id="liRemaining">—</b></div>
+            <div class="li-row small" id="liSync"><i class="fas fa-wifi"></i><span id="liSyncText"></span></div>
+        </div>
         <div class="progress-bar-wrap"><div class="progress-bar"></div></div>
+        <button class="btn btn-primary btn-enter" onclick="goHome()"><i class="fas fa-arrow-left"></i> دخول الآن</button>
     </div>
 
     <!-- المحتوى الرئيسي -->
@@ -424,7 +439,7 @@
         <div id="errorMsg" class="msg msg-error">
             <i class="fas fa-times-circle"></i> الكود خاطئ أو منتهي الصلاحية.
         </div>
-        <div id="loading"><i class="fas fa-spinner"></i> جاري التحقق من السيرفر...</div>
+        <div id="loading"><i class="fas fa-spinner"></i> جارٍ التحقق...</div>
 
         <!-- فاصل -->
         <div class="divider"><span>أو</span></div>
@@ -439,7 +454,7 @@
         <div id="trialMsg" class="msg msg-info"></div>
 
         <!-- تواصل -->
-        <a href="https://www.facebook.com/profile.php?id=61591259048088" target="_blank" class="contact-box">
+        <a href="https://www.facebook.com/profile.php?id=61594390691119" target="_blank" class="contact-box">
             <div class="contact-icon"><i class="fab fa-facebook-f"></i></div>
             <div class="contact-text">
                 <strong>لست مشتركاً بعد؟</strong>
@@ -449,10 +464,15 @@
     </div>
 </div>
 
-<script type="module">
-    import { initializeApp }        from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getDatabase, ref, get, child, set, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-
+<script src="license.js"></script>
+<script src="pwa.js" defer></script>
+<script>
+    /* ═══════════════════════════════════════════════════════════
+       التحقق من الكود مرة واحدة فقط ثم يُخزَّن في IndexedDB (kanashi_license).
+       • بعد ذلك يعمل التطبيق دون إنترنت حتى انتهاء مدة الاشتراك.
+       • عند توفر الإنترنت يُعاد التحقق تلقائيًا (تجديد / إلغاء الكود).
+       ═══════════════════════════════════════════════════════════ */
+    const FB_VER = "10.7.1";
     const firebaseConfig = {
         apiKey: "AIzaSyDGRXACLgFqr7iyyO_S_Ae-XBUWLUpx3Ek",
         authDomain: "tafasilo-af613.firebaseapp.com",
@@ -462,170 +482,243 @@
         messagingSenderId: "161686251966",
         appId: "1:161686251966:web:2ee3ccb3bc5163bbb171ef"
     };
+    const CLOCK_TOLERANCE = 10 * 60 * 1000;   // سماح بسيط لفروق الساعة
+    const NET_TIMEOUT     = 8000;
+    let redirectTimer = null;
 
-    const app = initializeApp(firebaseConfig);
-    const db  = getDatabase(app);
+    /* ========== Firebase يُحمَّل عند الحاجة فقط (لا يعطّل الصفحة دون إنترنت) ========== */
+    let _fb = null;
+    async function fb() {
+        if (_fb) return _fb;
+        const [appM, dbM] = await Promise.all([
+            import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app.js`),
+            import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-database.js`)
+        ]);
+        const app = appM.initializeApp(firebaseConfig);
+        _fb = { db: dbM.getDatabase(app), m: dbM };
+        return _fb;
+    }
+    function withTimeout(p, ms = NET_TIMEOUT) {
+        return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+    }
+    const isOnline = () => navigator.onLine !== false;
 
-    /* ========== بصمة الجهاز ========== */
+    /* ========== بصمة الجهاز (للتجربة المجانية) ========== */
     function getDeviceFingerprint() {
-        const raw = [
-            navigator.userAgent,
-            navigator.language,
-            screen.width + 'x' + screen.height,
-            screen.colorDepth,
-            Intl.DateTimeFormat().resolvedOptions().timeZone,
-            navigator.hardwareConcurrency || 0,
-            navigator.platform || ''
-        ].join('|');
-        // hash بسيط
+        const raw = [navigator.userAgent, navigator.language, screen.width + 'x' + screen.height, screen.colorDepth,
+            Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.hardwareConcurrency || 0, navigator.platform || ''].join('|');
         let h = 0;
-        for (let i = 0; i < raw.length; i++) {
-            h = Math.imul(31, h) + raw.charCodeAt(i) | 0;
-        }
-        return 'fp_' + Math.abs(h).toString(16).padStart(8,'0');
+        for (let i = 0; i < raw.length; i++) h = Math.imul(31, h) + raw.charCodeAt(i) | 0;
+        return 'fp_' + Math.abs(h).toString(16).padStart(8, '0');
     }
 
-    /* ========== التحقق من التجربة ========== */
-    async function checkTrialStatus() {
-        const fp = getDeviceFingerprint();
-        try {
-            const snap = await get(child(ref(db), 'trials/' + fp));
-            if (snap.exists()) {
-                const d = snap.val();
-                if (Date.now() < d.expiresAt) return { used: true, active: true,  expiresAt: d.expiresAt };
-                else                           return { used: true, active: false, expiresAt: d.expiresAt };
+    /* ========== سؤال الخادم عن الكود: valid / invalid، وترمي خطأ إن تعذّر الاتصال ========== */
+    async function fetchLicense(code) {
+        const f = await withTimeout(fb());
+        const snap = await withTimeout(f.m.get(f.m.child(f.m.ref(f.db), 'licenses/' + code)));
+        if (!snap.exists()) return { status: 'invalid' };
+        const d = snap.val();
+        if (Date.now() > d.expiresAt) {
+            try { await f.m.remove(f.m.ref(f.db, 'licenses/' + code)); } catch (e) {}
+            return { status: 'invalid' };
+        }
+        return { status: 'valid', expiresAt: d.expiresAt };
+    }
+
+    async function checkTrialOnServer() {
+        const f = await withTimeout(fb());
+        const snap = await withTimeout(f.m.get(f.m.child(f.m.ref(f.db), 'trials/' + getDeviceFingerprint())));
+        if (!snap.exists()) return { used: false, active: false };
+        const d = snap.val();
+        return { used: true, active: Date.now() < d.expiresAt, expiresAt: d.expiresAt };
+    }
+
+    /* ========== واجهة ========== */
+    const $ = id => document.getElementById(id);
+
+    function showLogin(msgHtml) {
+        $("loading").style.display = "none";
+        $("mainContent").style.display = "block";
+        $("successScreen").style.display = "none";
+        if (msgHtml) { const em = $("errorMsg"); em.innerHTML = msgHtml; em.style.display = "block"; }
+    }
+
+    function showSuccess({ title, sub, remainingText, synced }) {
+        $("loading").style.display = "none";
+        $("mainContent").style.display = "none";
+        $("successScreen").style.display = "block";
+        if (title) $("successTitle").textContent = title;
+        if (sub)   $("successSub").textContent   = sub;
+        if (remainingText) {
+            $("licenseInfo").style.display = "block";
+            $("liRemaining").textContent = remainingText;
+            const row = $("liSync");
+            row.className = "li-row small " + (synced ? "ok" : "off");
+            $("liSyncText").textContent = synced ? "تم التحقق من الخادم الآن" : "يعمل دون اتصال — سيُعاد التحقق عند توفر الإنترنت";
+            row.querySelector("i").className = synced ? "fas fa-circle-check" : "fas fa-wifi-slash";
+        }
+    }
+
+    window.goHome = function () { clearTimeout(redirectTimer); window.location.href = "home.html"; };
+    function scheduleRedirect() { clearTimeout(redirectTimer); redirectTimer = setTimeout(goHome, 3000); }
+
+    /* ========== حفظ/تحديث سجل الاشتراك ========== */
+    async function saveLicense(code, expiresAt) {
+        const now = Date.now();
+        await KLicense.set("license", { code, expiresAt, verifiedAt: now, lastSeen: now });
+        try { localStorage.setItem("kanashi_code", code); } catch (e) {}   // توافق مع النسخ السابقة
+    }
+    async function touchLastSeen(rec) {
+        rec.lastSeen = Math.max(rec.lastSeen || 0, Date.now());
+        await KLicense.set("license", rec);
+    }
+
+    /* ========== التدفق الرئيسي عند فتح الصفحة ========== */
+    async function init() {
+        // ترحيل الكود المحفوظ بالنسخة القديمة (localStorage) إلى IndexedDB عند أول اتصال
+        let rec = await KLicense.get("license");
+        if (!rec) {
+            const legacy = (() => { try { return localStorage.getItem("kanashi_code"); } catch (e) { return null; } })();
+            if (legacy) {
+                if (!isOnline()) return showLogin('<i class="fas fa-wifi-slash"></i> يلزم اتصال بالإنترنت مرة واحدة للتحقق من كودك المحفوظ.');
+                $("mainContent").style.display = "none"; $("loading").style.display = "block";
+                try {
+                    const r = await fetchLicense(legacy);
+                    if (r.status === 'valid') { await saveLicense(legacy, r.expiresAt); rec = await KLicense.get("license"); }
+                    else { try { localStorage.removeItem("kanashi_code"); } catch (e) {} return showLogin('<i class="fas fa-times-circle"></i> انتهت صلاحية الكود المحفوظ. أدخل كودًا جديدًا.'); }
+                } catch (e) { return showLogin('<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بالخادم. حاول مجددًا.'); }
             }
-        } catch(e) {}
-        return { used: false, active: false };
+        }
+
+        if (rec) return await enterWithRecord(rec);
+
+        // لا يوجد اشتراك: هل هناك تجربة مجانية سارية؟
+        const trial = await KLicense.get("trial");
+        if (trial && trial.expiresAt > Date.now()) return enterTrial(trial.expiresAt);
+        if (trial && trial.expiresAt <= Date.now()) markTrialUsed();
+        else if (isOnline()) {
+            try { const st = await checkTrialOnServer();
+                if (st.used && st.active) { await KLicense.set("trial", { expiresAt: st.expiresAt }); return enterTrial(st.expiresAt); }
+                if (st.used) markTrialUsed();
+            } catch (e) {}
+        }
     }
 
-    /* ========== التحقق من الكود ========== */
-    async function validateWithServer(code, isAutoLogin) {
-        try {
-            const snap = await get(child(ref(db), 'licenses/' + code));
-            if (snap.exists()) {
-                const d = snap.val();
-                if (Date.now() > d.expiresAt) {
-                    await remove(ref(db, 'licenses/' + code));
-                    handleFailure(isAutoLogin, 'license');
-                } else {
-                    handleSuccess('license', code);
-                }
-            } else {
-                handleFailure(isAutoLogin, 'license');
+    function markTrialUsed() {
+        const btn = $("btnTrial"), msg = $("trialMsg");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-ban"></i> انتهت تجربتك المجانية';
+        msg.innerHTML = '<i class="fas fa-info-circle"></i> لقد استخدمت ساعتك المجانية. اشترك للمتابعة!';
+        msg.style.display = "block";
+    }
+
+    async function enterWithRecord(rec) {
+        const now = Date.now();
+        const clockWentBack = rec.lastSeen && now < rec.lastSeen - CLOCK_TOLERANCE;
+        const validLocally = rec.expiresAt > now && !clockWentBack;
+
+        if (validLocally) {
+            // يدخل فورًا دون إنترنت؛ وإن توفر الإنترنت نتحقق في الخلفية مع انتظار قصير
+            await touchLastSeen(rec);
+            let synced = false;
+            if (isOnline()) {
+                try {
+                    const r = await withTimeout(fetchLicense(rec.code), 2800);
+                    if (r.status === 'invalid') {
+                        await KLicense.del("license"); try { localStorage.removeItem("kanashi_code"); } catch (e) {}
+                        return showLogin('<i class="fas fa-times-circle"></i> تم إلغاء هذا الاشتراك أو انتهت صلاحيته. أدخل كودًا جديدًا.');
+                    }
+                    rec.expiresAt = r.expiresAt; rec.verifiedAt = Date.now(); synced = true;   // يشمل التجديد
+                    await KLicense.set("license", rec);
+                } catch (e) { /* لا اتصال فعلي: نتابع بالبيانات المحلية */ }
             }
-        } catch(e) {
-            alert("خطأ في الاتصال بالخادم.");
-            handleFailure(isAutoLogin, 'license');
+            showSuccess({ title: "أهلاً بعودتك!", sub: "جارٍ تحويلك إلى التطبيق...", remainingText: KLicense.fmtRemaining(rec.expiresAt - Date.now()), synced });
+            return scheduleRedirect();
+        }
+
+        // انتهى محليًا أو الساعة رُجِّعت للخلف: نحتاج الخادم
+        if (!isOnline()) {
+            return showLogin(clockWentBack
+                ? '<i class="fas fa-clock"></i> تم رصد تغيير في ساعة الجهاز. اتصل بالإنترنت للتحقق من اشتراكك.'
+                : '<i class="fas fa-wifi-slash"></i> انتهت مدة الاشتراك المحفوظة. اتصل بالإنترنت للتحقق من التجديد.');
+        }
+        $("mainContent").style.display = "none"; $("loading").style.display = "block";
+        try {
+            const r = await fetchLicense(rec.code);
+            if (r.status === 'valid') { rec.expiresAt = r.expiresAt; rec.verifiedAt = Date.now(); rec.lastSeen = Date.now(); await KLicense.set("license", rec); return enterWithRecord(rec); }
+            await KLicense.del("license"); try { localStorage.removeItem("kanashi_code"); } catch (e) {}
+            showLogin('<i class="fas fa-times-circle"></i> انتهى اشتراكك. تواصل مع المطور للتجديد.');
+        } catch (e) {
+            showLogin('<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بالخادم. حاول مجددًا.');
         }
     }
 
-    /* ========== النجاح ========== */
-    function handleSuccess(type, code) {
-        if (type === 'license') {
-            localStorage.setItem("kanashi_code", code);
-        }
-        document.getElementById("mainContent").style.display = "none";
-        const ss = document.getElementById("successScreen");
-        ss.style.display = "block";
-        if (type === 'trial') {
-            document.getElementById("successCircle").classList.add("trial-success-circle");
-            document.getElementById("successTitle").classList.add("trial-success-title");
-            document.getElementById("successTitle").textContent = "تم تفعيل ساعة مجانية! 🎉";
-            document.getElementById("successSub").textContent   = "استمتع بالتطبيق كاملاً لمدة ساعة...";
-        }
-        setTimeout(() => { window.location.href = "home.html"; }, 2000);
+    function enterTrial(expiresAt) {
+        $("successCircle").classList.add("trial-success-circle");
+        $("successTitle").classList.add("trial-success-title");
+        showSuccess({ title: "الساعة المجانية فعّالة", sub: "استمتع بالتطبيق كاملاً...", remainingText: KLicense.fmtRemaining(expiresAt - Date.now()), synced: false });
+        $("liSyncText").textContent = "تجربة مجانية";
+        scheduleRedirect();
     }
 
-    function handleFailure(isAutoLogin, type) {
-        document.getElementById("loading").style.display = "none";
-        document.getElementById("mainContent").style.display = "block";
-        if (!isAutoLogin && type === 'license') {
-            const em = document.getElementById("errorMsg");
-            em.style.display = "block";
-        }
-    }
-
-    /* ========== دخول عادي ========== */
+    /* ========== دخول بكود جديد (يحتاج إنترنت مرة واحدة فقط) ========== */
     window.checkSubscription = async () => {
-        const inputKey = document.getElementById("keyCode").value.trim();
-        if (!inputKey) return;
-        document.getElementById("errorMsg").style.display = "none";
-        document.getElementById("loading").style.display  = "block";
-        document.getElementById("btnLogin").disabled      = true;
-        await validateWithServer(inputKey, false);
-        document.getElementById("btnLogin").disabled      = false;
-        document.getElementById("loading").style.display  = "none";
+        const code = $("keyCode").value.trim();
+        if (!code) return;
+        $("errorMsg").style.display = "none";
+        if (!isOnline()) {
+            return showLogin('<i class="fas fa-wifi-slash"></i> يلزم الاتصال بالإنترنت لتفعيل الكود لأول مرة. بعدها يعمل التطبيق دون إنترنت.');
+        }
+        $("loading").style.display = "block";
+        $("btnLogin").disabled = true;
+        try {
+            const r = await fetchLicense(code);
+            if (r.status === 'valid') {
+                await saveLicense(code, r.expiresAt);
+                const rec = await KLicense.get("license");
+                showSuccess({ title: "تم التحقق بنجاح!", sub: "جارٍ تحويلك إلى التطبيق...", remainingText: KLicense.fmtRemaining(r.expiresAt - Date.now()), synced: true });
+                scheduleRedirect();
+            } else {
+                showLogin('<i class="fas fa-times-circle"></i> الكود خاطئ أو منتهي الصلاحية.');
+            }
+        } catch (e) {
+            showLogin('<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.');
+        }
+        $("btnLogin").disabled = false;
+        $("loading").style.display = "none";
     };
 
     /* ========== التجربة المجانية ========== */
     window.startFreeTrial = async () => {
-        const btn = document.getElementById("btnTrial");
-        const msg = document.getElementById("trialMsg");
-        btn.disabled = true;
+        const btn = $("btnTrial"), msg = $("trialMsg");
         msg.style.display = "none";
-
-        const fp     = getDeviceFingerprint();
-        const status = await checkTrialStatus();
-
-        if (status.used && status.active) {
-            // لا تزال التجربة سارية – وجّهه مباشرة
-            handleSuccess('trial', null);
-            return;
-        }
-
-        if (status.used && !status.active) {
-            // سبق استخدامها وانتهت
-            msg.innerHTML = '<i class="fas fa-ban"></i> لقد استخدمت تجربتك المجانية من قبل. اشترك للمتابعة!';
-            msg.style.display = "block";
-            btn.disabled      = true; // تعطيل نهائي
-            return;
-        }
-
-        // أول مرة – سجّل في Firebase
+        const local = await KLicense.get("trial");
+        if (local && local.expiresAt > Date.now()) return enterTrial(local.expiresAt);
+        if (local) return markTrialUsed();
+        if (!isOnline()) { msg.innerHTML = '<i class="fas fa-wifi-slash"></i> تفعيل التجربة المجانية يحتاج اتصالاً بالإنترنت.'; msg.style.display = "block"; return; }
+        btn.disabled = true;
         try {
-            await set(ref(db, 'trials/' + fp), {
-                createdAt : Date.now(),
-                expiresAt : Date.now() + 60 * 60 * 1000 // ساعة واحدة
-            });
-            localStorage.setItem("kanashi_trial_fp", fp);
-            handleSuccess('trial', null);
-        } catch(e) {
-            msg.innerHTML    = '<i class="fas fa-exclamation-triangle"></i> خطأ في الاتصال. حاول مجدداً.';
+            const st = await checkTrialOnServer();
+            if (st.used && st.active) { await KLicense.set("trial", { expiresAt: st.expiresAt }); return enterTrial(st.expiresAt); }
+            if (st.used) return markTrialUsed();
+            const f = await fb();
+            const expiresAt = Date.now() + 60 * 60 * 1000;
+            await withTimeout(f.m.set(f.m.ref(f.db, 'trials/' + getDeviceFingerprint()), { createdAt: Date.now(), expiresAt }));
+            await KLicense.set("trial", { expiresAt });
+            enterTrial(expiresAt);
+        } catch (e) {
+            msg.innerHTML = '<i class="fas fa-exclamation-triangle"></i> خطأ في الاتصال. حاول مجددًا.';
             msg.style.display = "block";
-            btn.disabled      = false;
+            btn.disabled = false;
         }
     };
 
-    /* ========== فحص تلقائي عند الفتح ========== */
-    window.onload = async () => {
-        // تحقق من الكود المحفوظ
-        const savedCode = localStorage.getItem("kanashi_code");
-        if (savedCode) {
-            document.getElementById("mainContent").style.display = "none";
-            document.getElementById("loading").style.display     = "block";
-            document.getElementById("loading").style.marginTop   = "20px";
-            await validateWithServer(savedCode, true);
-            return;
-        }
+    /* ========== عند عودة الإنترنت وأنت على شاشة الدخول: أعد المحاولة تلقائيًا ========== */
+    window.addEventListener("online", () => {
+        if ($("successScreen").style.display !== "block" && $("loading").style.display !== "block") init();
+    });
 
-        // تحقق من تجربة مجانية نشطة
-        const status = await checkTrialStatus();
-        if (status.used && status.active) {
-            handleSuccess('trial', null);
-            return;
-        }
-
-        // إذا انتهت التجربة – عطّل الزر وأظهر رسالة
-        if (status.used && !status.active) {
-            const btn = document.getElementById("btnTrial");
-            const msg = document.getElementById("trialMsg");
-            btn.disabled      = true;
-            btn.innerHTML     = '<i class="fas fa-ban"></i> انتهت تجربتك المجانية';
-            msg.innerHTML     = '<i class="fas fa-info-circle"></i> لقد استخدمت ساعتك المجانية. اشترك للمتابعة!';
-            msg.style.display = "block";
-        }
-    };
+    window.onload = init;
 </script>
 </body>
 </html>

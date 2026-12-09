@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مسح الحضور - كناشي</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f9;--white:#fff;--blue:#2563eb;--slate:#64748b;--dark:#0f172a;--green:#16a34a;--red:#dc2626;--orange:#d97706}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:var(--bg);font-family:'Cairo','Segoe UI',Tahoma,sans-serif;color:var(--dark);font-variant-numeric:lining-nums}
+.wrap{max-width:560px;margin:0 auto;padding-bottom:40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.back{width:44px;height:44px;border-radius:14px;background:var(--white);border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--dark);font-size:1.3rem}
+.top h1{font-size:1.15rem;margin:0;font-weight:900}
+.panel{background:var(--white);border-radius:18px;padding:16px;border:1px solid #e2e8f0;margin-bottom:14px}
+label{display:block;font-weight:700;font-size:.85rem;color:var(--slate);margin:0 0 6px}
+select,input[type=text]{width:100%;padding:13px 12px;border:2px solid #e2e8f0;border-radius:12px;font:inherit;font-size:1rem;background:#f8fafc;margin-bottom:10px}
+.btn{width:100%;border:none;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;background:var(--blue);color:#fff}
+.btn.sec{background:#e2e8f0;color:var(--dark)} .btn.stop{background:var(--red)}
+.btn:disabled{opacity:.5}
+.cam{position:relative;border-radius:18px;overflow:hidden;background:#0b1533;aspect-ratio:1/1;display:none;margin-bottom:12px}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .frame{position:absolute;inset:18%;border:4px solid rgba(255,255,255,.85);border-radius:22px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+.res{border-radius:18px;padding:16px;margin-bottom:12px;display:none;font-weight:700;line-height:1.6}
+.res b{display:block;font-size:1.2rem;font-weight:900}
+.res small{display:block;font-weight:600;opacity:.85}
+.res.ok{background:#dcfce7;color:#14532d;border:2px solid #86efac}
+.res.dup{background:#dbeafe;color:#1e3a8a;border:2px solid #93c5fd}
+.res.warn{background:#fef3c7;color:#78350f;border:2px solid #fcd34d}
+.res.err{background:#fee2e2;color:#7f1d1d;border:2px solid #fca5a5}
+.res a{color:inherit;font-weight:900}
+.stat{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:10px}
+.stat span{background:#eff6ff;color:var(--blue);padding:6px 14px;border-radius:99px}
+.list .row{display:flex;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid #f1f5f9;font-weight:700;font-size:.92rem}
+.list .row small{color:var(--slate);font-weight:600}
+.note{font-size:.8rem;color:var(--slate);line-height:1.7;font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal .box{background:#fff;border-radius:22px;padding:22px;width:100%;max-width:380px}
+.modal h3{margin:0 0 6px;font-size:1.1rem;font-weight:900}.modal p{margin:0 0 14px;color:var(--slate);font-weight:600;line-height:1.7}
+.modal .btn{margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="home.html" aria-label="رجوع">›</a><h1>مسح بطاقات الحضور</h1></div>
+
+  <div class="panel">
+    <label for="grp">الفوج</label>
+    <select id="grp"></select>
+    <button class="btn" id="camBtn" onclick="toggleCam()">تشغيل الكاميرا</button>
+  </div>
+
+  <div class="cam" id="cam"><video id="video" playsinline muted></video><div class="frame"></div></div>
+  <div class="res" id="res"></div>
+
+  <div class="panel">
+    <label for="codeInput">قارئ باركود USB أو إدخال يدوي للرمز</label>
+    <input type="text" id="codeInput" inputmode="text" autocomplete="off" placeholder="امسح الرمز هنا ثم اضغط Enter">
+    <label for="manual">أو سجّل يدويًا باسم التلميذ</label>
+    <select id="manual"></select>
+    <button class="btn sec" onclick="manualMark()">تسجيل حضور يدوي</button>
+  </div>
+
+  <div class="panel">
+    <div class="stat">حاضرون اليوم <span id="tally">0</span></div>
+    <div class="list" id="list"><div class="note">لم يُسجَّل أحد بعد في هذه الجلسة.</div></div>
+  </div>
+  <p class="note" id="support"></p>
+</div>
+
+<div class="modal" id="payModal"><div class="box">
+  <h3 id="payTitle">أول حصة</h3>
+  <p>هذه أول حصة للتلميذ في دورته. اختر طريقة الدفع (نفس خيارات صفحة التسجيلات).</p>
+  <button class="btn" onclick="choosePay(true)">دفع مسبق (نقدًا)</button>
+  <button class="btn sec" onclick="choosePay(false)">دين (يُحتسب مع كل حصة)</button>
+  <button class="btn sec" onclick="choosePay(null)">إلغاء</button>
+</div></div>
+
+<script>
+const DB_NAME="kanashi_db", DB_VERSION=2;
+let db=null;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);
+  r.onupgradeneeded=()=>{for(const n of ["students","groups","expenses"]) if(!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n,{keyPath:"id"});};
+  r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error);});}
+const getAll=s=>new Promise(res=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>res([]);});
+const putItem=(s,it)=>new Promise(res=>{const tx=db.transaction(s,"readwrite");tx.objectStore(s).put(it);tx.oncomplete=()=>res();tx.onerror=()=>res();});
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayDate=()=>{const d=new Date();return d.getDate()+"/"+(d.getMonth()+1);};
+
+let students=[], groups=[], recent=[], stream=null, timer=null, detector=null, lastRaw="", lastAt=0, pendingPay=null;
+
+const resEl=document.getElementById("res");
+function show(kind,html){resEl.className="res "+kind;resEl.innerHTML=html;resEl.style.display="block";}
+function feedback(ok){
+  try{navigator.vibrate&&navigator.vibrate(ok?80:[60,60,60]);}catch(e){}
+  try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.frequency.value=ok?880:300;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close();},ok?120:260);}catch(e){}
+}
+
+function parseCode(raw){
+  raw=String(raw||"").trim();
+  const m=raw.match(/^KANASHI:1:(\d+)$/); if(m) return Number(m[1]);
+  if(/^\d{6,}$/.test(raw)) return Number(raw);
+  return null;
+}
+
+function normalize(s,g){
+  const n=g.sessionsCount||4;
+  if(!s.attendance||s.attendance.length!==n){const a=Array(n).fill("");(s.attendance||[]).forEach((v,i)=>{if(i<n)a[i]=v;});s.attendance=a;}
+  if(!s.dates||s.dates.length!==n){const a=Array(n).fill("");(s.dates||[]).forEach((v,i)=>{if(i<n)a[i]=v;});s.dates=a;}
+  return n;
+}
+
+/* ───────── المنطق (يطابق صفحة التسجيلات subs.html) ───────── */
+async function handleId(id){
+  students=await getAll("students"); groups=await getAll("groups");
+  const s=students.find(x=>x.id===id);
+  if(!s){feedback(false);return show("err","<b>بطاقة غير معروفة</b><small>هذا الرمز لا يطابق أي تلميذ في هذا الجهاز.</small>");}
+  const g=groups.find(x=>x.name===s.group);
+  if(!g){feedback(false);return show("err",`<b>${esc(s.name)}</b><small>التلميذ غير مرتبط بفوج. اربطه من صفحة الأفواج أولًا.</small>`);}
+  const sel=document.getElementById("grp").value;
+  if(sel!=="__all"&&s.group!==sel){feedback(false);return show("warn",`<b>${esc(s.name)}</b><small>هذا التلميذ في فوج «${esc(s.group)}» وليس «${esc(sel)}». لم يُسجَّل حضوره.</small>`);}
+  const n=normalize(s,g), today=todayDate();
+  if(s.dates.some((d,i)=>d===today&&s.attendance[i]!=="")){
+    feedback(true);const i=s.dates.findIndex((d,k)=>d===today&&s.attendance[k]!=="");
+    return show("dup",`<b>${esc(s.name)}</b><small>مسجَّل اليوم مسبقًا (الحصة ${i+1} من ${n}).</small>`);
+  }
+  const idx=s.attendance.indexOf("");
+  if(idx===-1){feedback(false);return show("err",`<b>${esc(s.name)}</b><small>انتهت حصص دورته. جدّد الدورة من <a href="subs.html">صفحة التسجيلات</a> ثم أعد المسح.</small>`);}
+  if(idx===0&&!s.paymentMode){
+    pendingPay={s,g};document.getElementById("payTitle").textContent=s.name;document.getElementById("payModal").style.display="flex";return;
+  }
+  await applyPresent(s,g,idx);
+}
+
+async function choosePay(isCash){
+  document.getElementById("payModal").style.display="none";
+  const p=pendingPay;pendingPay=null; if(!p||isCash===null) return;
+  const {s,g}=p;
+  if(isCash){s.paymentMode="cash";s.paid=(Number(s.paid)||0)+Number(g.price||0);s.debt=0;}
+  else{s.paymentMode="debt";}
+  if(!s.cycleStartDate)s.cycleStartDate=Date.now();
+  if(!s.registeredAt)s.registeredAt=Date.now();
+  await applyPresent(s,g,0);
+}
+
+async function applyPresent(s,g,idx){
+  const n=normalize(s,g);
+  s.attendance[idx]="present"; s.dates[idx]=todayDate();
+  if(s.paymentMode==="debt") s.debt=(Number(s.debt)||0)+Math.round(Number(g.price||0)/n);
+  await putItem("students",s);
+  feedback(true);
+  show("ok",`<b>${esc(s.name)}</b><small>تم تسجيل الحضور — الحصة ${idx+1} من ${n}${s.paymentMode==="debt"&&Number(s.debt)>0?" · الدين: "+s.debt+" دج":""}</small>`);
+  recent.unshift({name:s.name,time:new Date().toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"}),slot:`${idx+1}/${n}`});
+  renderList(); refreshManual();
+}
+
+function renderList(){
+  document.getElementById("tally").textContent=recent.length;
+  document.getElementById("list").innerHTML=recent.length?recent.map(r=>`<div class="row"><span>${esc(r.name)}</span><small>الحصة ${r.slot} · ${r.time}</small></div>`).join(""):'<div class="note">لم يُسجَّل أحد بعد في هذه الجلسة.</div>';
+}
+
+/* ───────── الكاميرا ───────── */
+async function toggleCam(){
+  const btn=document.getElementById("camBtn"),cam=document.getElementById("cam");
+  if(stream){stopCam();return;}
+  if(!("BarcodeDetector" in window)){
+    show("warn","<b>متصفحك لا يدعم قراءة QR بالكاميرا</b><small>استعمل Chrome على أندرويد، أو قارئ باركود USB، أو التسجيل اليدوي أدناه.</small>");return;
+  }
+  try{
+    detector=new BarcodeDetector({formats:["qr_code"]});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    const v=document.getElementById("video");v.srcObject=stream;await v.play();
+    cam.style.display="block";btn.textContent="إيقاف الكاميرا";btn.classList.add("stop");
+    timer=setInterval(scanFrame,250);
+  }catch(e){
+    stopCam();
+    show("err","<b>تعذر تشغيل الكاميرا</b><small>اسمح للتطبيق باستعمال الكاميرا، وتأكد أن الصفحة مفتوحة عبر رابط آمن (https).</small>");
+  }
+}
+function stopCam(){
+  clearInterval(timer);timer=null;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  document.getElementById("cam").style.display="none";
+  const b=document.getElementById("camBtn");b.textContent="تشغيل الكاميرا";b.classList.remove("stop");
+}
+let busy=false;
+async function scanFrame(){
+  if(busy||pendingPay) return; busy=true;
+  try{
+    const codes=await detector.detect(document.getElementById("video"));
+    if(codes.length){
+      const raw=codes[0].rawValue, now=Date.now();
+      if(!(raw===lastRaw&&now-lastAt<3500)){
+        lastRaw=raw;lastAt=now;
+        const id=parseCode(raw);
+        if(id===null){feedback(false);show("err","<b>رمز غير صالح</b><small>هذا ليس رمز بطاقة كناشي.</small>");}
+        else await handleId(id);
+      }
+    }
+  }catch(e){}
+  busy=false;
+}
+
+/* ───────── إدخال USB / يدوي ───────── */
+document.getElementById("codeInput").addEventListener("keydown",async e=>{
+  if(e.key!=="Enter")return;
+  const id=parseCode(e.target.value);e.target.value="";
+  if(id===null){feedback(false);return show("err","<b>رمز غير صالح</b><small>هذا ليس رمز بطاقة كناشي.</small>");}
+  await handleId(id);
+});
+function refreshManual(){
+  const g=document.getElementById("grp").value;
+  const list=students.filter(s=>g==="__all"||s.group===g).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
+  document.getElementById("manual").innerHTML=list.length?list.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join(""):'<option value="">لا يوجد تلاميذ</option>';
+}
+async function manualMark(){const v=document.getElementById("manual").value;if(v)await handleId(Number(v));}
+
+(async function(){
+  try{await openDB();}catch(e){show("err","<b>تعذر فتح قاعدة البيانات</b>");return;}
+  students=await getAll("students");groups=await getAll("groups");
+  const sel=document.getElementById("grp");
+  sel.innerHTML='<option value="__all">كل الأفواج</option>'+groups.map(g=>`<option value="${esc(g.name)}">${esc(g.name)}</option>`).join("");
+  sel.onchange=refreshManual;refreshManual();renderList();
+  document.getElementById("support").textContent="قراءة QR بالكاميرا تعمل في Chrome على أندرويد وأغلب متصفحات سطح المكتب الحديثة، وتحتاج رابطًا آمنًا (https). كل البيانات تُحفظ على جهازك فقط.";
+  window.addEventListener("pagehide",stopCam);
+})();
+</script>
+<script src="pwa.js" defer></script>
+</body>
+</html>

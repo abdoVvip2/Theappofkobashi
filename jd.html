@@ -2,8 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>كناشي Pro - النسخة الكاملة 24/7</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
@@ -718,7 +721,7 @@
             const group = document.getElementById("groupDrop").value;
 
             if (!start || !end) { alert("حدّد وقت البداية والنهاية"); return; }
-            if (timeToDecimal(end) <= timeToDecimal(start)) { alert("وقت النهاية لازم يكون بعد وقت البداية"); return; }
+            if (timeToDecimal(end) <= timeToDecimal(start)) { alert("يجب أن يكون وقت النهاية بعد وقت البداية"); return; }
 
             const sessions = getDaySessions(state.dayId);
 
@@ -801,5 +804,6 @@
 
         start();
     </script>
+<script src="pwa.js" defer></script>
 </body>
 </html>

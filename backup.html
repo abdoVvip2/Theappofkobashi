@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>النسخ الاحتياطي والاستعادة</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -345,12 +348,12 @@
         <div class="section-title">📤 رفع نسخة سابقة</div>
       </div>
       <div class="section-desc">
-        ارفع ملف نسخة احتياطية سبق وحمّلته، وبيانات التطبيق الحالية بترجع كما كانت وقت الحفظ.
+        ارفع ملف نسخة احتياطية سبق أن حمّلته، فتعود بيانات التطبيق كما كانت وقت الحفظ.
       </div>
 
       <div class="warning-box">
         <span class="ic">⚠️</span>
-        <span>تنبيه: رفع نسخة جديدة بيستبدل كل البيانات الموجودة حاليًا في التطبيق، وما ينرجع الوضع اللي قبله. تأكد إنك تحمّل نسخة حديثة قبل ما تكمل.</span>
+        <span>تنبيه: رفع نسخة جديدة يستبدل كل البيانات الموجودة حاليًا في التطبيق ولا يمكن التراجع عنه. تأكد من تحميل نسخة حديثة قبل المتابعة.</span>
       </div>
 
       <div class="file-chip" id="fileChip">
@@ -371,7 +374,7 @@
         <div class="section-title">🔗 نقل البيانات بكود بين جهازين</div>
       </div>
       <div class="section-desc">
-        اضغط "إنشاء كود جديد" من هذا الجهاز — بيتولّد كود ويرفع عليه نسخة من بياناتك الحالية تلقائياً. بعدها افتح نفس الصفحة بالجهاز الثاني، اكتب نفس الكود، واضغط "سحب".
+        اضغط "إنشاء كود جديد" من هذا الجهاز — يتولّد كود وتُرفع عليه نسخة من بياناتك الحالية تلقائياً. بعدها افتح نفس الصفحة في الجهاز الثاني، اكتب نفس الكود، واضغط "سحب".
       </div>
 
       <div class="code-row">
@@ -387,7 +390,7 @@
 
       <div class="warning-box" style="margin-bottom:14px;">
         <span class="ic">⚠️</span>
-        <span>"سحب" بيمسح بيانات هذا الجهاز الحالية ويعوّضها بالبيانات المحفوظة تحت الكود. الكود صالح 10 دقايق فقط وبعدها يتحذف تلقائيًا.</span>
+        <span>"سحب" يمسح بيانات هذا الجهاز الحالية ويستبدلها بالبيانات المحفوظة تحت الكود. الكود صالح 10 دقائق فقط ثم يُحذف تلقائيًا.</span>
       </div>
 
       <button class="main-btn orange" id="syncDownloadBtn" onclick="syncDownload()">
@@ -470,7 +473,7 @@ async function restoreIndexedDBData(data) {
 /* ============================================================
    الخطوة الأولى: تحديد أي وضع نشتغل فيه
    - إذا الرابط فيه #data=  → وضع الاستقبال (تحميل تلقائي)
-   - غير هيك               → وضع الإعدادات العادي
+   - غير ذلك             → وضع الإعدادات العادي
    ============================================================ */
 function getDataFromHash(){
   const hash = window.location.hash;
@@ -504,7 +507,7 @@ function setReceiveState(state){
     badge.textContent = "تم بنجاح";
     badge.className = "status-badge ok";
     title.textContent = "تم تجهيز ملفك بنجاح";
-    desc.textContent = "تم بدء التحميل تلقائيًا. تقدر تغلق هذي الصفحة الآن، أو تضغط الزر لإعادة التحميل.";
+    desc.textContent = "بدأ التحميل تلقائيًا. يمكنك إغلاق هذه الصفحة الآن، أو الضغط على الزر لإعادة التحميل.";
     btn.textContent = "⬇️ إعادة التحميل";
   }else if(state === "error"){
     icon.textContent = "⚠️";
@@ -512,7 +515,7 @@ function setReceiveState(state){
     badge.className = "status-badge err";
     title.textContent = "الرابط غير صالح";
     title.classList.add("err-title");
-    desc.textContent = "لم نتمكن من قراءة بيانات النسخة الاحتياطية من الرابط. ارجع للتطبيق وحاول تحميل النسخة من جديد.";
+    desc.textContent = "لم نتمكن من قراءة بيانات النسخة الاحتياطية من الرابط. ارجع إلى التطبيق وحاول تحميل النسخة من جديد.";
     btn.style.display = "none";
   }
 }
@@ -598,6 +601,7 @@ async function downloadBackup(){
   const fullUrl = `${BACKUP_PAGE_URL}#data=${encoded}`;
 
   window.localStorage.setItem("__lastBackupDate__", new Date().toLocaleDateString("ar-EG"));
+  window.localStorage.setItem("__lastBackupTs__", String(Date.now()));
   refreshStats();
 
   document.getElementById("linkInput").value = fullUrl;
@@ -647,7 +651,7 @@ function fallbackCopy(input, cb){
     document.execCommand("copy");
     cb();
   }catch(e){
-    showToast("ما قدرنا ننسخ، حدد الرابط يدويًا", true);
+    showToast("تعذر النسخ، حدّد الرابط يدويًا", true);
   }
   input.setAttribute("readonly", "true");
 }
@@ -667,7 +671,7 @@ function fileSelected(event){
 
 function confirmRestore(file){
   const sure = confirm(
-    "متأكد إنك تبي تستعيد هذي النسخة؟\n\nكل البيانات الحالية بتنستبدل بمحتوى الملف، وهذا الإجراء ما ينرجع."
+    "هل أنت متأكد من استعادة هذه النسخة؟\n\nستُستبدل كل البيانات الحالية بمحتوى الملف ولا يمكن التراجع."
   );
   if(!sure){
     resetFileInput();
@@ -688,12 +692,34 @@ function restoreFromFile(file){
     try{
       const data = JSON.parse(e.target.result);
 
-      if(data && data.__kanashi_backup__){
-        // ── الصيغة الجديدة: تشمل localStorage + IndexedDB ──
+      // ── تحقق من البنية قبل المساس بأي بيانات ──
+      const isNew = data && data.__kanashi_backup__ === true && data.indexedDB && typeof data.indexedDB === "object";
+      const isOld = data && typeof data === "object" && !Array.isArray(data) && !data.__kanashi_backup__;
+      if(!isNew && !isOld){
+        throw new Error("invalid-backup");
+      }
+      if(isNew && !Array.isArray(data.indexedDB.students)){
+        throw new Error("invalid-backup");
+      }
+
+      // ── نسخة أمان تلقائية من الحالة الحالية قبل الاستبدال ──
+      try{
+        const snapshot = { __kanashi_backup__: true, localStorage: {}, indexedDB: await collectIndexedDBData() };
+        for(let i=0; i<localStorage.length; i++){
+          const k = localStorage.key(i);
+          if(k && k.indexOf("firebase:") !== 0) snapshot.localStorage[k] = localStorage.getItem(k);
+        }
+        sessionStorage.setItem("__pre_restore_snapshot__", JSON.stringify(snapshot));
+      }catch(_){}
+
+      if(isNew){
         window.localStorage.clear();
-        Object.keys(data.localStorage || {}).forEach(key => {
-          window.localStorage.setItem(key, data.localStorage[key]);
-        });
+        const ls = data.localStorage || {};
+        if(Array.isArray(ls)){
+          ls.forEach(it => { if(it && typeof it.k === "string") window.localStorage.setItem(it.k, it.v); });
+        }else{
+          Object.keys(ls).forEach(key => window.localStorage.setItem(key, ls[key]));
+        }
         await restoreIndexedDBData(data.indexedDB);
       }else{
         // ── توافق مع نسخ احتياطية قديمة (localStorage فقط) ──
@@ -703,15 +729,11 @@ function restoreFromFile(file){
         });
       }
 
-      showToast("تم استرجاع البيانات بنجاح ✅");
+      showToast("تمت استعادة البيانات بنجاح ✅");
       refreshStats();
     }catch(err){
-      showToast("الملف غير صالح، تأكد إنه نفس ملف النسخة الاحتياطية", true);
+      showToast("الملف غير صالح، تأكد أنه ملف النسخة الاحتياطية الأصلي", true);
     }
-    resetFileInput();
-  };
-  reader.onerror = () => {
-    showToast("صار خطأ أثناء قراءة الملف", true);
     resetFileInput();
   };
   reader.readAsText(file);
@@ -744,7 +766,7 @@ if(incomingData === null){
   const SYNC_PATH = "device_sync/";
   const LAST_CODE_KEY   = "kanashi_last_sync_code";
   const CODE_EXPIRES_KEY = "kanashi_sync_code_expires_at";
-  const VALID_MS = 10 * 60 * 1000; // 10 دقايق: مدة صلاحية الكود + فترة التبريد بين كل إنشاء وآخر
+  const VALID_MS = 10 * 60 * 1000; // 10 دقائق: مدة صلاحية الكود + فترة التبريد بين كل إنشاء وآخر
 
   let countdownTimer = null;
 
@@ -777,7 +799,7 @@ if(incomingData === null){
     if(navigator.clipboard && window.isSecureContext){
       navigator.clipboard.writeText(code).then(done).catch(() => {
         input.removeAttribute("readonly"); input.select(); input.setSelectionRange(0, 99999);
-        try{ document.execCommand("copy"); done(); }catch(e){ showToast("ما قدرنا ننسخ، حدد الكود يدويًا", true); }
+        try{ document.execCommand("copy"); done(); }catch(e){ showToast("تعذر النسخ، حدّد الكود يدويًا", true); }
       });
     }else{
       input.select(); input.setSelectionRange(0, 99999);
@@ -823,7 +845,7 @@ if(incomingData === null){
     const savedExpires = Number(localStorage.getItem(CODE_EXPIRES_KEY) || 0);
 
     if(savedExpires > now){
-      showToast("لازم تستنى " + fmtMMSS(savedExpires - now) + " قبل ما تنشئ كود جديد", true);
+      showToast("يجب الانتظار " + fmtMMSS(savedExpires - now) + " قبل إنشاء كود جديد", true);
       return;
     }
 
@@ -869,7 +891,7 @@ if(incomingData === null){
       console.error("Sync create error:", e);
       const detail = (e && (e.code || e.message)) ? (e.code || e.message) : String(e);
       showToast("تعذر الإنشاء: " + detail, true);
-      setSyncStatus("فشل الإنشاء — التفاصيل: " + detail + ". إذا كان الخطأ PERMISSION_DENIED فهذا يعني إن قواعد قاعدة البيانات ما تسمحش بالكتابة على مسار device_sync، لازم تُضاف من إعدادات Firebase.");
+      setSyncStatus("فشل الإنشاء — التفاصيل: " + detail + ". إذا كان الخطأ PERMISSION_DENIED فهذا يعني أن قواعد قاعدة البيانات لا تسمح بالكتابة على مسار device_sync، ويجب إضافتها من إعدادات Firebase.");
       btn.disabled = false;
       btn.innerHTML = original;
     }
@@ -878,9 +900,9 @@ if(incomingData === null){
   /* ── سحب بيانات بالكود ── */
   window.syncDownload = async function(){
     const code = getCleanCode();
-    if(!code){ showToast("اكتب الكود اللي انعطى لك من الجهاز الأول", true); return; }
+    if(!code){ showToast("اكتب الكود الذي حصلت عليه من الجهاز الأول", true); return; }
 
-    const sure = confirm("هذا الإجراء بيمسح بيانات هذا الجهاز الحالية ويعوّضها بالبيانات المحفوظة تحت هذا الكود.\n\nمتأكد إنك تبي تكمل؟");
+    const sure = confirm("هذا الإجراء يمسح بيانات هذا الجهاز الحالية ويستبدلها بالبيانات المحفوظة تحت هذا الكود.\n\nهل أنت متأكد من المتابعة؟");
     if(!sure) return;
 
     const btn = document.getElementById("syncDownloadBtn");
@@ -891,16 +913,16 @@ if(incomingData === null){
     try{
       const snap = await get(child(ref(rtdb), SYNC_PATH + code));
       if(!snap.exists()){
-        showToast("ما لقيناش بيانات محفوظة تحت هذا الكود، تأكد إنه صحيح", true);
+        showToast("لا توجد بيانات محفوظة تحت هذا الكود، تأكد من صحته", true);
         return;
       }
       const data = snap.val();
 
-      // تحقق من انتهاء صلاحية الكود (10 دقايق من وقت الإنشاء)
+      // تحقق من انتهاء صلاحية الكود (10 دقائق من وقت الإنشاء)
       if(data.expiresAt && Date.now() > data.expiresAt){
         try{ await remove(ref(rtdb, SYNC_PATH + code)); }catch(e){}
-        showToast("انتهت صلاحية هذا الكود، اطلب من الجهاز الأول ينشئ كود جديد", true);
-        setSyncStatus("هذا الكود انتهت صلاحيته وتحذف. الأكواد صالحة لمدة 10 دقايق فقط من وقت إنشائها.");
+        showToast("انتهت صلاحية هذا الكود، اطلب من الجهاز الأول إنشاء كود جديد", true);
+        setSyncStatus("انتهت صلاحية هذا الكود وحُذف. الأكواد صالحة لمدة 10 دقائق فقط من وقت إنشائها.");
         return;
       }
 
@@ -926,7 +948,7 @@ if(incomingData === null){
       console.error("Sync download error:", e);
       const detail = (e && (e.code || e.message)) ? (e.code || e.message) : String(e);
       showToast("تعذر السحب: " + detail, true);
-      setSyncStatus("فشل السحب — التفاصيل: " + detail + ". إذا كان الخطأ PERMISSION_DENIED فهذا يعني إن قواعد قاعدة البيانات ما تسمحش بالقراءة من مسار device_sync، لازم تُضاف من إعدادات Firebase.");
+      setSyncStatus("فشل السحب — التفاصيل: " + detail + ". إذا كان الخطأ PERMISSION_DENIED فهذا يعني أن قواعد قاعدة البيانات لا تسمح بالقراءة من مسار device_sync، ويجب إضافتها من إعدادات Firebase.");
     }finally{
       btn.disabled = false;
       btn.innerHTML = original;
@@ -946,5 +968,6 @@ if(incomingData === null){
   }
 </script>
 
+<script src="pwa.js" defer></script>
 </body>
 </html>

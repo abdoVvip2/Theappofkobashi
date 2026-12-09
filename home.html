@@ -2,8 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>كناشي Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
@@ -467,6 +470,22 @@
             flex: 1;
         }
         .note-card .edit-hint { color: #d97706; font-size: 0.8rem; }
+
+        /* ── شريط الحالة: الاشتراك / النسخ الاحتياطي / التثبيت ── */
+        .status-strip { display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+        .status-item { background:var(--white); border-radius:16px; padding:12px 14px; display:flex; align-items:center; gap:12px;
+            box-shadow:var(--shadow); font-weight:700; font-size:.85rem; color:var(--text-mid); border:1px solid var(--border); text-decoration:none; }
+        .status-item i { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:.95rem; flex-shrink:0; }
+        .status-item .s-main { flex:1; line-height:1.4; }
+        .status-item .s-main small { display:block; color:var(--text-muted); font-weight:500; font-size:.75rem; }
+        .status-item b { color:var(--blue); }
+        .st-lic i { background:var(--green-light); color:var(--green); }
+        .st-lic.low i { background:var(--orange-light); color:var(--orange); }
+        .st-bak i { background:var(--orange-light); color:var(--orange); }
+        .st-ins i { background:var(--blue-light); color:var(--blue); }
+        .st-ins button { border:none; background:var(--blue); color:#fff; font-family:inherit; font-weight:800; padding:8px 14px; border-radius:10px; cursor:pointer; }
+        .dev-link { display:block; text-align:center; color:var(--text-muted); font-size:.8rem; font-weight:700; margin-top:18px; text-decoration:none; }
+        .dev-link i { color:#1877f2; margin-left:6px; }
     </style>
 </head>
 <body>
@@ -528,6 +547,25 @@
         </div>
     </div>
 
+    <!-- شريط الحالة -->
+    <div class="status-strip" id="statusStrip">
+        <div class="status-item st-lic" id="stLicense" style="display:none">
+            <i class="fas fa-shield-halved"></i>
+            <div class="s-main">الاشتراك ساري<small id="stLicenseSub"></small></div>
+            <b id="stLicenseVal"></b>
+        </div>
+        <a class="status-item st-bak" id="stBackup" href="backup.html" style="display:none">
+            <i class="fas fa-triangle-exclamation"></i>
+            <div class="s-main" id="stBackupText"></div>
+            <span><i class="fas fa-chevron-left" style="width:auto;height:auto;background:none;color:var(--text-muted)"></i></span>
+        </a>
+        <div class="status-item st-ins" id="stInstall" style="display:none">
+            <i class="fas fa-mobile-screen-button"></i>
+            <div class="s-main">ثبّت كناشي على جهازك<small>يعمل دون إنترنت ويفتح كتطبيق مستقل</small></div>
+            <button onclick="installApp()">تثبيت</button>
+        </div>
+    </div>
+
     <!-- Next session -->
     <div class="card next-session">
         <div>
@@ -578,6 +616,14 @@
             <div class="icon-wrap"><i class="fas fa-file-pdf"></i></div>
             <span>سجل الوثائق</span>
         </a>
+        <a href="scan.html" class="grid-item item-green">
+            <div class="icon-wrap"><i class="fas fa-qrcode"></i></div>
+            <span>مسح الحضور</span>
+        </a>
+        <a href="cards.html" class="grid-item item-blue">
+            <div class="icon-wrap"><i class="fas fa-id-card"></i></div>
+            <span>بطاقات QR</span>
+        </a>
         <a href="backup.html" class="grid-item item-teal">
             <div class="icon-wrap"><i class="fas fa-cloud-arrow-up"></i></div>
             <span>نسخ احتياطي</span>
@@ -594,6 +640,8 @@
         <p id="noteLabel">اضغط هنا لإضافة ملاحظة سريعة...</p>
         <i class="fas fa-pen edit-hint"></i>
     </div>
+
+    <a class="dev-link" href="https://www.facebook.com/profile.php?id=61594390691119" target="_blank" rel="noopener"><i class="fab fa-facebook"></i> تواصل مع المطور</a>
 
 </div>
 
@@ -959,5 +1007,38 @@
 
     init();
 </script>
+<script src="license.js"></script>
+<script>
+(async function statusStrip(){
+    // 1) الاشتراك
+    try {
+        const rec = await KLicense.get("license");
+        if (rec && rec.expiresAt > Date.now()) {
+            const left = rec.expiresAt - Date.now();
+            const el = document.getElementById("stLicense");
+            el.style.display = "flex";
+            document.getElementById("stLicenseVal").textContent = KLicense.fmtRemaining(left);
+            document.getElementById("stLicenseSub").textContent = "ينتهي في " + new Date(rec.expiresAt).toLocaleDateString("ar-DZ");
+            if (left < 3 * 86400000) el.classList.add("low");
+        }
+    } catch(e) {}
+    // 2) تذكير النسخ الاحتياطي (أسبوع)
+    try {
+        const ts = Number(localStorage.getItem("__lastBackupTs__") || 0);
+        const days = ts ? Math.floor((Date.now() - ts) / 86400000) : null;
+        if (days === null || days >= 7) {
+            document.getElementById("stBackup").style.display = "flex";
+            document.getElementById("stBackupText").innerHTML = days === null
+                ? "لم تنشئ نسخة احتياطية بعد<small>احمِ بياناتك بنسخة على جهازك</small>"
+                : "آخر نسخة احتياطية قبل " + days + " يومًا<small>يُنصح بتحديثها أسبوعيًا</small>";
+        }
+    } catch(e) {}
+})();
+// 3) تثبيت التطبيق
+document.addEventListener("kanashi-installable", () => { document.getElementById("stInstall").style.display = "flex"; });
+document.addEventListener("kanashi-installed",  () => { document.getElementById("stInstall").style.display = "none"; });
+function installApp(){ if (window.kanashiInstall) window.kanashiInstall(); }
+</script>
+<script src="pwa.js" defer></script>
 </body>
 </html>

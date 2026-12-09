@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إدارة الأفواج - كناشي Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -641,7 +644,7 @@
                     ${inGroup ? '<span style="color:var(--green);font-size:0.8em;margin-right:6px;">✓ مضاف</span>' : ''}
                 </span>
                 <button class="badge ${inGroup ? 'bg-red' : 'bg-blue'}"
-                    onclick="linkToGroup(${s.id}, '${inGroup ? 'غير محدد' : groupName}')">
+                    data-g="${esc(inGroup ? 'غير محدد' : groupName)}" onclick="linkToGroup(${s.id}, this.dataset.g)">
                     ${inGroup ? 'إلغاء' : 'إضافة'}
                 </button>
             </div>`;
@@ -654,6 +657,8 @@
         if (s) { s.group = groupName; await putItem(STORE_STUDENTS, s); renderAvailableStudents(); render(); }
     }
 
+    function esc(v){ return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
     // ===================== عرض الأعضاء =====================
     async function renderMembers(groupName) {
         const allSt = await getAll(STORE_STUDENTS);
@@ -663,7 +668,7 @@
             ? students.map(s => `
                 <div class="student-row">
                     <b style="font-weight:700;">${s.name}</b>
-                    <button class="btn-icon btn-del" onclick="removeFromGroup(${s.id},'${groupName}')" style="padding:8px; font-size:1em;">🗑️</button>
+                    <button class="btn-icon btn-del" data-g="${esc(groupName)}" onclick="removeFromGroup(${s.id}, this.dataset.g)" style="padding:8px; font-size:1em;">🗑️</button>
                 </div>`).join("")
             : "<p style='text-align:center;padding:24px;color:var(--slate);font-weight:600;'>لا يوجد تلاميذ في هذا الفوج.</p>";
         document.getElementById('view-members-modal').style.display = 'flex';
@@ -702,7 +707,7 @@
                 schedule.map(s => {
                     const timeStr = fmtTime(s.time);
                     const endStr  = s.endTime ? fmtTime(s.endTime) : '';
-                    return `<span class="schedule-tag">📅 ${s.day}&nbsp; 🕐 ${timeStr}${endStr ? `<span class="end-sep">→</span><span class="end-t">${endStr}</span>` : ''}</span>`;
+                    return `<span class="schedule-tag">📅 ${s.day}&nbsp; 🕐 <span dir="ltr" style="unicode-bidi:isolate">${timeStr}${endStr ? `<span class="end-sep"> → </span><span class="end-t">${endStr}</span>` : ''}</span></span>`;
                 }).join('') + `</div>`;
 
             const priceStr  = latinNums(g.price);
@@ -721,8 +726,8 @@
                     <div class="info-item">👥 <span>${membersStr}</span> تلاميذ</div>
                 </div>
                 <div class="action-grid">
-                    <button class="btn-icon btn-view" onclick="renderMembers('${g.name}')" title="عرض التلاميذ">📋</button>
-                    <button class="btn-icon btn-link" onclick="openLinkModal('${g.name}')" title="ربط تلميذ">➕</button>
+                    <button class="btn-icon btn-view" data-g="${esc(g.name)}" onclick="renderMembers(this.dataset.g)" title="عرض التلاميذ">📋</button>
+                    <button class="btn-icon btn-link" data-g="${esc(g.name)}" onclick="openLinkModal(this.dataset.g)" title="ربط تلميذ">➕</button>
                     <button class="btn-icon btn-edit" onclick="openGroupModal(${g.id})" title="تعديل">✏️</button>
                     <button class="btn-icon btn-del"  onclick="deleteGroup(${g.id})" title="حذف">🗑️</button>
                 </div>
@@ -735,5 +740,6 @@
 
     openDB().then(() => render());
 </script>
+<script src="pwa.js" defer></script>
 </body>
 </html>
