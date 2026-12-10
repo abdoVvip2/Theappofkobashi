@@ -1,973 +1,724 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>النسخ الاحتياطي والاستعادة</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق كناشي</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2563eb">
     <link rel="apple-touch-icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --blue:        #2f5fe0;
-    --blue-dark:   #24409e;
-    --blue-light:  #eaf1ff;
-    --blue-pale:   #f4f8ff;
-    --ink:         #1c2340;
-    --muted:       #7a84a6;
-    --gray-bg:     #f0f2f8;
-    --card-bg:     #ffffff;
-    --pink:        #ffe1e6;
-    --pink-ink:    #d64d63;
-    --peach:       #ffe9d2;
-    --peach-ink:   #d8822e;
-    --mint:        #d9f5e6;
-    --mint-ink:    #229a63;
-    --radius-lg:   22px;
-    --radius-md:   16px;
-    --radius-sm:   12px;
-    --shadow:      0 6px 18px rgba(47,95,224,0.08);
-  }
-  *{ box-sizing:border-box; }
-  body{
-    margin:0;
-    background:var(--gray-bg);
-    font-family:'Tajawal', sans-serif;
-    color:var(--ink);
-    padding:18px 14px 60px;
-    max-width:480px;
-    margin-inline:auto;
-  }
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --ink: #0f172a;
+            --paper: #fafaf7;
+            --blue-deep: #1e3a8a;
+            --blue-mid: #2563eb;
+            --blue-light: #dbeafe;
+            --gold: #d97706;
+            --gold-light: #fef3c7;
+            --green: #16a34a;
+            --red: #dc2626;
+            --shadow: 0 20px 60px rgba(15,23,42,0.12);
+            --radius: 16px;
+        }
 
-  .header-card{
-    background:var(--card-bg);
-    border-radius:var(--radius-lg);
-    padding:26px 22px;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    box-shadow:var(--shadow);
-    border-inline-end:6px solid var(--blue);
-    margin-bottom:18px;
-  }
-  .header-card h1{ font-size:1.3rem; font-weight:900; margin:0; }
-  .header-card p{ margin:6px 0 0; font-size:0.85rem; color:var(--muted); font-weight:500; }
-  .header-card .icon{ font-size:1.8rem; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  .stats-card{
-    background:var(--card-bg);
-    border-radius:var(--radius-lg);
-    padding:20px;
-    box-shadow:var(--shadow);
-    border:2px solid var(--blue);
-    margin-bottom:18px;
-  }
-  .stats-title{
-    display:flex; align-items:center; justify-content:flex-end;
-    gap:8px; font-weight:700; margin-bottom:16px;
-  }
-  .stats-row{ display:flex; gap:12px; }
-  .stat-box{
-    flex:1; background:var(--blue-light);
-    border-radius:var(--radius-md); text-align:center; padding:18px 10px;
-  }
-  .stat-box .num{ font-size:2rem; font-weight:900; color:var(--blue); line-height:1.2; }
-  .stat-box .label{ font-size:0.82rem; color:var(--muted); font-weight:500; margin-top:4px; }
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: var(--paper);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
 
-  .section-card{
-    background:var(--card-bg);
-    border-radius:var(--radius-lg);
-    padding:22px;
-    box-shadow:var(--shadow);
-    border-inline-end:6px solid var(--blue);
-    margin-bottom:18px;
-  }
-  .section-card.upload{ border-inline-end-color: var(--peach-ink); }
+        /* خلفية هندسية */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 10%, rgba(37,99,235,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(30,58,138,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse 40% 30% at 50% 50%, rgba(217,119,6,0.04) 0%, transparent 50%);
+            pointer-events: none;
+        }
 
-  .section-top{
-    display:flex; align-items:center; justify-content:space-between;
-    margin-bottom:10px;
-  }
-  .section-title{ font-size:1.1rem; font-weight:900; display:flex; align-items:center; gap:8px; }
-  .badge{
-    background:var(--blue); color:#fff; font-weight:700; font-size:0.78rem;
-    padding:6px 14px; border-radius:999px;
-  }
-  .badge.warn{ background:var(--peach-ink); }
-  .badge.done{ background:var(--mint-ink); }
+        /* نقاط زخرفية */
+        .dots-grid {
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(circle, rgba(37,99,235,0.12) 1px, transparent 1px);
+            background-size: 32px 32px;
+            pointer-events: none;
+            mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 40%, transparent 100%);
+        }
 
-  .section-desc{
-    font-size:0.88rem; color:var(--muted); font-weight:500;
-    line-height:1.7; margin-bottom:16px;
-  }
+        .card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: var(--shadow), 0 0 0 1px rgba(15,23,42,0.06);
+            width: 92%;
+            max-width: 420px;
+            padding: 40px 36px;
+            position: relative;
+            z-index: 10;
+            animation: slideUp 0.6s cubic-bezier(0.16,1,0.3,1) both;
+        }
 
-  .main-btn{
-    width:100%; padding:16px; border:none; border-radius:var(--radius-md);
-    font-family:'Tajawal', sans-serif; font-weight:800; font-size:1rem;
-    display:flex; align-items:center; justify-content:center; gap:8px;
-    cursor:pointer;
-  }
-  .main-btn.blue{ background:var(--blue); color:#fff; }
-  .main-btn.orange{ background:var(--peach-ink); color:#fff; }
-  .main-btn:active{ transform:scale(0.98); }
-  input[type=file]{ display:none; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
 
-  .warning-box{
-    background:var(--pink);
-    color:var(--pink-ink);
-    border-radius:var(--radius-md);
-    padding:14px 16px;
-    font-size:0.85rem;
-    font-weight:700;
-    line-height:1.7;
-    display:flex;
-    gap:10px;
-    margin-bottom:16px;
-  }
-  .warning-box .ic{ font-size:1.2rem; flex-shrink:0; }
+        /* شريط علوي */
+        .card-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
 
-  .info-box{
-    background:var(--blue-pale);
-    color:var(--blue-dark);
-    border-radius:var(--radius-md);
-    padding:14px 16px;
-    font-size:0.82rem;
-    font-weight:600;
-    line-height:1.7;
-    display:none;
-    gap:10px;
-    margin-top:14px;
-  }
-  .info-box.show{ display:flex; }
-  .info-box .ic{ font-size:1.2rem; flex-shrink:0; }
+        .logo-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 68px;
+            height: 68px;
+            background: linear-gradient(135deg, var(--blue-deep), var(--blue-mid));
+            border-radius: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 24px rgba(37,99,235,0.3);
+        }
 
-  .link-row{
-    display:none;
-    gap:8px;
-    margin-top:12px;
-  }
-  .link-row.show{ display:flex; }
-  .link-row input{
-    flex:1;
-    min-width:0;
-    padding:12px;
-    border-radius:var(--radius-sm);
-    border:1.5px solid var(--blue-light);
-    background:var(--blue-pale);
-    color:var(--blue-dark);
-    font-family:'Tajawal', sans-serif;
-    font-size:0.75rem;
-    font-weight:600;
-  }
-  .copy-btn{
-    flex-shrink:0;
-    background:var(--blue);
-    color:#fff;
-    border:none;
-    border-radius:var(--radius-sm);
-    padding:0 16px;
-    font-family:'Tajawal', sans-serif;
-    font-weight:800;
-    font-size:0.85rem;
-    cursor:pointer;
-  }
-  .copy-btn.copied{ background:var(--mint-ink); }
+        .logo-wrap i { color: white; font-size: 28px; }
 
-  .file-chip{
-    background:var(--blue-pale);
-    color:var(--blue-dark);
-    border-radius:var(--radius-sm);
-    padding:12px 14px;
-    font-size:0.85rem;
-    font-weight:700;
-    margin-bottom:14px;
-    display:none;
-    align-items:center;
-    justify-content:space-between;
-  }
+        .app-title {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--blue-deep);
+            letter-spacing: -0.5px;
+            line-height: 1;
+        }
 
-  .toast{
-    position:fixed;
-    bottom:24px;
-    right:50%;
-    transform:translateX(50%);
-    background:var(--ink);
-    color:#fff;
-    padding:14px 22px;
-    border-radius:999px;
-    font-weight:700;
-    font-size:0.9rem;
-    box-shadow:0 8px 20px rgba(0,0,0,0.2);
-    opacity:0;
-    pointer-events:none;
-    transition:opacity 0.25s, bottom 0.25s;
-    z-index:50;
-    white-space:nowrap;
-    max-width:90%;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
-  .toast.show{ opacity:1; bottom:34px; }
-  .toast.err{ background:var(--pink-ink); }
+        .app-subtitle {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-top: 6px;
+            font-weight: 400;
+        }
 
-  /* ==== وضع صفحة استقبال التحميل (لما الرابط فيه #data=) ==== */
-  #receiveMode{
-    display:none;
-    min-height:80vh;
-    align-items:center;
-    justify-content:center;
-  }
-  #receiveMode.show{ display:flex; }
-  #normalMode.hide{ display:none; }
-  .receive-card{
-    background:var(--card-bg);
-    border-radius:var(--radius-lg);
-    padding:32px 26px;
-    box-shadow:var(--shadow);
-    border-inline-end:6px solid var(--blue);
-    max-width:420px;
-    width:100%;
-    text-align:center;
-  }
-  .receive-card .icon{ font-size:2.6rem; margin-bottom:12px; }
-  .receive-card h1{ font-size:1.2rem; margin:0 0 8px; font-weight:900; }
-  .receive-card p{ color:var(--muted); font-size:0.88rem; line-height:1.8; margin:0 0 22px; font-weight:500; }
-  .status-badge{
-    display:inline-flex; align-items:center; gap:6px;
-    padding:6px 16px; border-radius:999px; font-size:0.78rem; font-weight:700;
-    margin-bottom:14px; background:var(--blue-light); color:var(--blue-dark);
-  }
-  .status-badge.ok{ background:var(--mint); color:var(--mint-ink); }
-  .status-badge.err{ background:var(--pink); color:var(--pink-ink); }
-  .err-title{ color:var(--pink-ink); }
+        /* ---- قسم الكود ---- */
+        .section-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #94a3b8;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: block;
+        }
 
-  /* ==== قسم المزامنة عبر كود ==== */
-  .section-card.sync{ border-inline-end-color: var(--mint-ink); }
-  .code-row{ display:flex; gap:8px; margin-bottom:10px; }
-  .code-row input{
-    flex:1; min-width:0; padding:14px;
-    border-radius:var(--radius-sm);
-    border:1.5px solid var(--blue-light);
-    background:var(--blue-pale);
-    color:var(--blue-dark);
-    font-family:'Tajawal', sans-serif;
-    font-size:1.05rem;
-    font-weight:800;
-    letter-spacing:2px;
-    text-align:center;
-    outline:none;
-    text-transform:uppercase;
-  }
-  .code-row input:focus{ border-color:var(--blue); }
-  .icon-btn-sq{
-    flex-shrink:0; width:48px; background:var(--blue); color:#fff; border:none;
-    border-radius:var(--radius-sm); font-size:1rem; cursor:pointer;
-  }
-  .icon-btn-sq.copied{ background:var(--mint-ink); }
-  .sync-timer{
-    text-align:center; font-weight:800; font-size:0.9rem;
-    padding:10px; border-radius:var(--radius-sm);
-    margin-bottom:12px; background:var(--mint); color:var(--mint-ink);
-  }
-  .sync-timer.expired{ background:var(--pink); color:var(--pink-ink); }
-  .main-btn.mint{ background:var(--mint-ink); color:#fff; }
-  .main-btn:disabled{ opacity:0.55; pointer-events:none; }
-  .fa-spin-fast{ animation: spinfast 0.8s linear infinite; }
-  @keyframes spinfast{ to{ transform: rotate(360deg); } }
-</style>
+        .input-wrap {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .input-wrap i {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 42px 14px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 1rem;
+            color: var(--ink);
+            text-align: center;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+            background: #f8fafc;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--blue-mid);
+            box-shadow: 0 0 0 4px rgba(37,99,235,0.1);
+            background: white;
+        }
+
+        input[type="text"]::placeholder { color: #b0bec5; }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:active { transform: scale(0.98); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--blue-mid), var(--blue-deep));
+            color: white;
+            box-shadow: 0 6px 20px rgba(37,99,235,0.35);
+            margin-bottom: 0;
+        }
+
+        .btn-primary:hover { box-shadow: 0 8px 28px rgba(37,99,235,0.45); }
+
+        /* ---- فاصل ---- */
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e2e8f0;
+        }
+
+        .divider span {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        /* ---- زر التجربة المجانية ---- */
+        .btn-trial {
+            background: linear-gradient(135deg, #f59e0b, var(--gold));
+            color: white;
+            box-shadow: 0 6px 20px rgba(217,119,6,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-trial::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 40%;
+            height: 200%;
+            background: rgba(255,255,255,0.25);
+            transform: skewX(-20deg);
+            animation: shine 3s infinite 1s;
+        }
+
+        @keyframes shine {
+            0%   { left: -60%; }
+            40%  { left: 120%; }
+            100% { left: 120%; }
+        }
+
+        .btn-trial:hover { box-shadow: 0 8px 28px rgba(217,119,6,0.45); }
+
+        .trial-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--gold-light);
+            border: 1px solid #fcd34d;
+            color: #92400e;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+        }
+
+        /* ---- تواصل ---- */
+        .contact-box {
+            background: #f0f7ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 20px;
+            text-decoration: none;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .contact-box:hover { background: #dbeafe; transform: translateY(-1px); }
+
+        .contact-icon {
+            width: 40px;
+            height: 40px;
+            background: #1877f2;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .contact-icon i { color: white; font-size: 18px; }
+
+        .contact-text { text-align: right; }
+        .contact-text strong { display: block; color: var(--blue-deep); font-size: 0.9rem; font-weight: 700; }
+        .contact-text span { color: #64748b; font-size: 0.78rem; }
+
+        /* ---- رسائل ---- */
+        .msg {
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-top: 12px;
+            display: none;
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .msg-error { background: #fef2f2; border: 1px solid #fecaca; color: var(--red); }
+        .msg-info  { background: var(--gold-light); border: 1px solid #fcd34d; color: #92400e; }
+
+        #loading {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-top: 14px;
+            display: none;
+        }
+
+        #loading i { animation: spin 1s linear infinite; margin-left: 6px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---- نجاح ---- */
+        .success-screen {
+            display: none;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .success-circle {
+            width: 90px;
+            height: 90px;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            box-shadow: 0 12px 30px rgba(22,163,74,0.35);
+            animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275) both 0.1s;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0); opacity: 0; }
+            to   { transform: scale(1); opacity: 1; }
+        }
+
+        .success-circle i { color: white; font-size: 38px; }
+        .success-title { font-size: 1.4rem; font-weight: 900; color: var(--green); margin-bottom: 6px; }
+        .success-sub   { color: #64748b; font-size: 0.9rem; }
+
+        .progress-bar-wrap {
+            background: #e2e8f0;
+            border-radius: 99px;
+            height: 6px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--blue-mid), var(--blue-deep));
+            border-radius: 99px;
+            width: 0%;
+            animation: fill 3s linear forwards;
+        }
+
+        @keyframes fill { to { width: 100%; } }
+
+        /* ---- تجربة مجانية - نجاح ---- */
+        .trial-success-circle {
+            background: linear-gradient(135deg, #f59e0b, var(--gold));
+            box-shadow: 0 12px 30px rgba(217,119,6,0.35);
+        }
+
+        .trial-success-title { color: var(--gold); }
+
+        .timer-display {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--gold-light);
+            border: 1px solid #fcd34d;
+            color: #92400e;
+            font-size: 1.5rem;
+            font-weight: 900;
+            padding: 10px 24px;
+            border-radius: 12px;
+            margin-top: 14px;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+        }
+
+        .timer-display i { font-size: 1.1rem; }
+
+        .license-info { margin-top: 16px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 12px 14px; display: none; text-align: right; }
+        .li-row { display: flex; align-items: center; gap: 8px; color: #0c4a6e; font-weight: 700; font-size: 0.92rem; }
+        .li-row b { margin-inline-start: auto; color: var(--blue-deep); font-size: 1.05rem; }
+        .li-row.small { font-weight: 500; font-size: 0.8rem; color: #64748b; margin-top: 6px; }
+        .li-row.small.ok i { color: var(--green); } .li-row.small.off i { color: var(--gold); }
+        .btn-enter { margin-top: 14px; }
+
+        /* disabled */
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none !important; }
+    </style>
 </head>
 <body>
+<div class="dots-grid"></div>
 
-  <!-- ============ وضع الاستقبال: يظهر فقط لما الرابط فيه #data= ============ -->
-  <div id="receiveMode">
-    <div class="receive-card">
-      <div class="icon" id="cardIcon">💾</div>
-      <div class="status-badge" id="statusBadge">جاري التجهيز</div>
-      <h1 id="rTitle">جاري تجهيز نسختك الاحتياطية...</h1>
-      <p id="rDesc">إذا ما بدأ التحميل تلقائيًا خلال ثوانٍ، اضغط الزر تحت.</p>
-      <button class="main-btn blue" id="dlBtn" onclick="doDownload()">⬇️ تحميل الملف الآن</button>
-    </div>
-  </div>
+<div class="card">
 
-  <!-- ============ الوضع العادي: صفحة الإعدادات كاملة ============ -->
-  <div id="normalMode">
-
-    <div class="header-card">
-      <span class="icon">⚙️</span>
-      <div>
-        <h1>النسخ الاحتياطي والاستعادة</h1>
-        <p>احفظ بياناتك أو رجّعها في أي وقت</p>
-      </div>
-    </div>
-
-
-
-    <div class="stats-card">
-      <div class="stats-title">📊 نظرة عامة</div>
-      <div class="stats-row">
-        <div class="stat-box">
-          <div class="num" id="itemCount">0</div>
-          <div class="label">عنصر محفوظ حاليًا</div>
+    <!-- شاشة النجاح (مشتركة) -->
+    <div id="successScreen" class="success-screen">
+        <div id="successCircle" class="success-circle">
+            <i id="successIcon" class="fas fa-check"></i>
         </div>
-        <div class="stat-box">
-          <div class="num" id="lastBackup">—</div>
-          <div class="label">آخر نسخة احتياطية</div>
+        <div id="successTitle" class="success-title">تم التحقق بنجاح!</div>
+        <div id="successSub" class="success-sub">جاري تحويلك إلى التطبيق...</div>
+        <div id="licenseInfo" class="license-info">
+            <div class="li-row"><i class="fas fa-hourglass-half"></i><span>المتبقي من الاشتراك</span><b id="liRemaining">—</b></div>
+            <div class="li-row small" id="liSync"><i class="fas fa-wifi"></i><span id="liSyncText"></span></div>
         </div>
-      </div>
+        <div class="progress-bar-wrap"><div class="progress-bar"></div></div>
+        <button class="btn btn-primary btn-enter" onclick="goHome()"><i class="fas fa-arrow-left"></i> دخول الآن</button>
     </div>
 
-    <!-- تحميل (Backup) -->
-    <div class="section-card">
-      <div class="section-top">
-        <div class="badge">تحميل</div>
-        <div class="section-title">💾 حفظ نسخة</div>
-      </div>
-      <div class="section-desc">
-        يحفظ هذا الخيار كل بياناتك الحالية في ملف واحد، تقدر ترجع له لاحقًا أو تنقله لجهاز ثاني.
-        بيتم فتح صفحة التحميل في متصفحك.
-      </div>
-      <button class="main-btn blue" onclick="downloadBackup()">
-        ⬇️ تحميل نسخة احتياطية
-      </button>
+    <!-- المحتوى الرئيسي -->
+    <div id="mainContent">
+        <div class="card-header">
+            <div class="logo-wrap"><i class="fas fa-book-open"></i></div>
+            <div class="app-title">كناشي</div>
+            <div class="app-subtitle">منصتك للتنظيم والإنتاجية</div>
+        </div>
 
-      <div class="info-box" id="openInfo">
-        <span class="ic">ℹ️</span>
-        <span>إذا ما انفتح المتصفح تلقائيًا، انسخ الرابط تحت وافتحه يدويًا في متصفحك (كروم / سفاري).</span>
-      </div>
-      <div class="link-row" id="linkRow">
-        <input type="text" id="linkInput" readonly>
-        <button class="copy-btn" id="copyBtn" onclick="copyLink()">نسخ</button>
-      </div>
+        <!-- قسم الكود -->
+        <span class="section-label">كود الاشتراك</span>
+        <div class="input-wrap">
+            <i class="fas fa-key"></i>
+            <input type="text" id="keyCode" placeholder="أدخل كود الاشتراك هنا">
+        </div>
+        <button class="btn btn-primary" id="btnLogin" onclick="checkSubscription()">
+            <i class="fas fa-sign-in-alt"></i> دخول
+        </button>
+
+        <div id="errorMsg" class="msg msg-error">
+            <i class="fas fa-times-circle"></i> الكود خاطئ أو منتهي الصلاحية.
+        </div>
+        <div id="loading"><i class="fas fa-spinner"></i> جارٍ التحقق...</div>
+
+        <!-- فاصل -->
+        <div class="divider"><span>أو</span></div>
+
+        <!-- زر التجربة المجانية -->
+        <div style="text-align:center; margin-bottom: 10px;">
+            <span class="trial-badge"><i class="fas fa-gift"></i> مرة واحدة فقط لكل جهاز</span>
+        </div>
+        <button class="btn btn-trial" id="btnTrial" onclick="startFreeTrial()">
+            <i class="fas fa-clock"></i> ساعة مجانية — جرّب الآن!
+        </button>
+        <div id="trialMsg" class="msg msg-info"></div>
+
+        <!-- تواصل -->
+        <a href="https://www.facebook.com/profile.php?id=61594390691119" target="_blank" class="contact-box">
+            <div class="contact-icon"><i class="fab fa-facebook-f"></i></div>
+            <div class="contact-text">
+                <strong>لست مشتركاً بعد؟</strong>
+                <span>تواصل مع المطور للحصول على كودك</span>
+            </div>
+        </a>
     </div>
+</div>
 
-    <!-- رفع (Restore) -->
-    <div class="section-card upload">
-      <div class="section-top">
-        <div class="badge warn">استعادة</div>
-        <div class="section-title">📤 رفع نسخة سابقة</div>
-      </div>
-      <div class="section-desc">
-        ارفع ملف نسخة احتياطية سبق أن حمّلته، فتعود بيانات التطبيق كما كانت وقت الحفظ.
-      </div>
-
-      <div class="warning-box">
-        <span class="ic">⚠️</span>
-        <span>تنبيه: رفع نسخة جديدة يستبدل كل البيانات الموجودة حاليًا في التطبيق ولا يمكن التراجع عنه. تأكد من تحميل نسخة حديثة قبل المتابعة.</span>
-      </div>
-
-      <div class="file-chip" id="fileChip">
-        <span id="fileChipName">—</span>
-        <span>📄</span>
-      </div>
-
-      <input type="file" id="fileInput" accept=".json" onchange="fileSelected(event)">
-      <button class="main-btn orange" onclick="document.getElementById('fileInput').click()">
-        📁 اختيار ملف الاستعادة
-      </button>
-    </div>
-
-    <!-- مزامنة عبر كود (بين جهازين) -->
-    <div class="section-card sync">
-      <div class="section-top">
-        <div class="badge done">مزامنة</div>
-        <div class="section-title">🔗 نقل البيانات بكود بين جهازين</div>
-      </div>
-      <div class="section-desc">
-        اضغط "إنشاء كود جديد" من هذا الجهاز — يتولّد كود وتُرفع عليه نسخة من بياناتك الحالية تلقائياً. بعدها افتح نفس الصفحة في الجهاز الثاني، اكتب نفس الكود، واضغط "سحب".
-      </div>
-
-      <div class="code-row">
-        <input type="text" id="syncCode" placeholder="مثال: HHWTUYEVMK3T" maxlength="16">
-        <button class="icon-btn-sq" id="copyCodeBtn" onclick="copyCode()" title="نسخ الكود"><i class="fas fa-copy"></i></button>
-      </div>
-
-      <div class="sync-timer" id="syncTimer" style="display:none;"></div>
-
-      <button class="main-btn mint" id="createCodeBtn" onclick="createSyncCode()" style="margin-bottom:14px;">
-        <i class="fas fa-plus-circle"></i> إنشاء كود جديد يحتوي بياناتك الحالية
-      </button>
-
-      <div class="warning-box" style="margin-bottom:14px;">
-        <span class="ic">⚠️</span>
-        <span>"سحب" يمسح بيانات هذا الجهاز الحالية ويستبدلها بالبيانات المحفوظة تحت الكود. الكود صالح 10 دقائق فقط ثم يُحذف تلقائيًا.</span>
-      </div>
-
-      <button class="main-btn orange" id="syncDownloadBtn" onclick="syncDownload()">
-        <i class="fas fa-cloud-arrow-down"></i> سحب بيانات بهذا الكود
-      </button>
-
-      <div class="info-box" id="syncStatus">
-        <span class="ic">ℹ️</span>
-        <span id="syncStatusText"></span>
-      </div>
-    </div>
-
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-<script>
-/* رابط هذي الصفحة نفسها على السيرفر (تُستخدم كوجهة التحميل من داخل التطبيق) */
-const BACKUP_PAGE_URL = "https://theappofkobashi.vercel.app/backup.html";
-
-/* ============================================================
-   الاتصال بقاعدة بيانات IndexedDB (نفس قاعدة بقية صفحات التطبيق)
-   هنا يتخزن التلاميذ والأفواج والمصاريف — وليس في localStorage
-   ============================================================ */
-const IDB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db");
-const IDB_VERSION = 2;
-const IDB_STORES = ["students", "groups", "expenses"];
-let idb = null;
-
-function openIDB() {
-  return new Promise((resolve) => {
-    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
-    req.onupgradeneeded = (e) => {
-      const d = e.target.result;
-      if (!d.objectStoreNames.contains("students")) d.createObjectStore("students", { keyPath: "id" });
-      if (!d.objectStoreNames.contains("groups"))   d.createObjectStore("groups",   { keyPath: "id" });
-      if (!d.objectStoreNames.contains("expenses")) d.createObjectStore("expenses", { keyPath: "id" });
-    };
-    req.onsuccess = (e) => { idb = e.target.result; resolve(idb); };
-    req.onerror   = () => resolve(null);
-  });
-}
-
-function idbGetAll(store) {
-  return new Promise((resolve) => {
-    if (!idb) return resolve([]);
-    const tx = idb.transaction(store, "readonly");
-    const req = tx.objectStore(store).getAll();
-    req.onsuccess = () => resolve(req.result || []);
-    req.onerror   = () => resolve([]);
-  });
-}
-
-async function collectIndexedDBData() {
-  const data = {};
-  for (const store of IDB_STORES) {
-    data[store] = await idbGetAll(store);
-  }
-  return data;
-}
-
-function idbClearAndFill(store, items) {
-  return new Promise((resolve) => {
-    if (!idb) return resolve();
-    const tx = idb.transaction(store, "readwrite");
-    tx.objectStore(store).clear();
-    (items || []).forEach(item => tx.objectStore(store).put(item));
-    tx.oncomplete = () => resolve();
-    tx.onerror    = () => resolve();
-  });
-}
-
-async function restoreIndexedDBData(data) {
-  if (!data) return;
-  for (const store of IDB_STORES) {
-    await idbClearAndFill(store, data[store]);
-  }
-}
-
-/* ============================================================
-   الخطوة الأولى: تحديد أي وضع نشتغل فيه
-   - إذا الرابط فيه #data=  → وضع الاستقبال (تحميل تلقائي)
-   - غير ذلك             → وضع الإعدادات العادي
-   ============================================================ */
-function getDataFromHash(){
-  const hash = window.location.hash;
-  const match = hash.match(/data=([^&]+)/);
-  if(!match) return null;
-  try{
-    const decoded = decodeURIComponent(escape(atob(decodeURIComponent(match[1]))));
-    return JSON.parse(decoded);
-  }catch(e){
-    return null;
-  }
-}
-
-const incomingData = getDataFromHash();
-
-if(incomingData !== null){
-  document.getElementById("receiveMode").classList.add("show");
-  document.getElementById("normalMode").classList.add("hide");
-}
-
-/* ==== منطق وضع الاستقبال (تنزيل الملف الفعلي) ==== */
-function setReceiveState(state){
-  const icon  = document.getElementById("cardIcon");
-  const badge = document.getElementById("statusBadge");
-  const title = document.getElementById("rTitle");
-  const desc  = document.getElementById("rDesc");
-  const btn   = document.getElementById("dlBtn");
-
-  if(state === "success"){
-    icon.textContent = "✅";
-    badge.textContent = "تم بنجاح";
-    badge.className = "status-badge ok";
-    title.textContent = "تم تجهيز ملفك بنجاح";
-    desc.textContent = "بدأ التحميل تلقائيًا. يمكنك إغلاق هذه الصفحة الآن، أو الضغط على الزر لإعادة التحميل.";
-    btn.textContent = "⬇️ إعادة التحميل";
-  }else if(state === "error"){
-    icon.textContent = "⚠️";
-    badge.textContent = "تعذر التحميل";
-    badge.className = "status-badge err";
-    title.textContent = "الرابط غير صالح";
-    title.classList.add("err-title");
-    desc.textContent = "لم نتمكن من قراءة بيانات النسخة الاحتياطية من الرابط. ارجع إلى التطبيق وحاول تحميل النسخة من جديد.";
-    btn.style.display = "none";
-  }
-}
-
-function doDownload(){
-  if(!incomingData){
-    setReceiveState("error");
-    return;
-  }
-  const blob = new Blob([JSON.stringify(incomingData, null, 2)], {type:"application/json"});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `نسخة-احتياطية-${Date.now()}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-  setReceiveState("success");
-}
-
-if(incomingData !== null){
-  window.addEventListener("load", () => {
-    if(incomingData){
-      doDownload();
-    }else{
-      setReceiveState("error");
-    }
-  });
-}
-
-/* ============================================================
-   منطق وضع الإعدادات العادي (يشتغل فقط لو ما فيه #data=)
-   ============================================================ */
-function showToast(msg, isErr){
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.className = "toast show" + (isErr ? " err" : "");
-  setTimeout(() => { t.className = "toast" + (isErr ? " err" : ""); }, 2600);
-}
-
-async function refreshStats(){
-  const itemCountEl = document.getElementById("itemCount");
-  const lastBackupEl = document.getElementById("lastBackup");
-  if(!itemCountEl || !lastBackupEl) return;
-
-  let idbCount = 0;
-  try{
-    const idbData = await collectIndexedDBData();
-    IDB_STORES.forEach(store => idbCount += (idbData[store] || []).length);
-  }catch(e){}
-
-  itemCountEl.textContent = window.localStorage.length + idbCount;
-  const saved = window.localStorage.getItem("__lastBackupDate__");
-  lastBackupEl.textContent = saved ? saved : "—";
-}
-
-function toBase64Unicode(str){
-  return btoa(unescape(encodeURIComponent(str)));
-}
-
-async function downloadBackup(){
-  const localData = {};
-  for(let i=0; i<window.localStorage.length; i++){
-    const key = window.localStorage.key(i);
-    localData[key] = window.localStorage.getItem(key);
-  }
-
-  const idbData = await collectIndexedDBData();
-  const idbHasData = IDB_STORES.some(s => (idbData[s] || []).length > 0);
-
-  if(Object.keys(localData).length === 0 && !idbHasData){
-    showToast("ما فيه بيانات لحفظها حاليًا", true);
-    return;
-  }
-
-  // نجمع كل شيء بصيغة موحّدة: localStorage + بيانات IndexedDB (تلاميذ/أفواج/مصاريف)
-  const obj = { __kanashi_backup__: true, localStorage: localData, indexedDB: idbData };
-
-  const json = JSON.stringify(obj);
-  const encoded = encodeURIComponent(toBase64Unicode(json));
-  const fullUrl = `${BACKUP_PAGE_URL}#data=${encoded}`;
-
-  window.localStorage.setItem("__lastBackupDate__", new Date().toLocaleDateString("ar-EG"));
-  window.localStorage.setItem("__lastBackupTs__", String(Date.now()));
-  refreshStats();
-
-  document.getElementById("linkInput").value = fullUrl;
-  document.getElementById("linkRow").classList.add("show");
-  document.getElementById("openInfo").classList.add("show");
-
-  try{
-    const win = window.open(fullUrl, "_blank");
-    if(win){
-      showToast("تم فتح صفحة التحميل ✅");
-    }else{
-      showToast("انسخ الرابط تحت وافتحه بالمتصفح", true);
-    }
-  }catch(e){
-    showToast("انسخ الرابط تحت وافتحه بالمتصفح", true);
-  }
-}
-
-function copyLink(){
-  const input = document.getElementById("linkInput");
-  const btn = document.getElementById("copyBtn");
-
-  const doCopiedUI = () => {
-    btn.textContent = "تم النسخ ✓";
-    btn.classList.add("copied");
-    setTimeout(() => {
-      btn.textContent = "نسخ";
-      btn.classList.remove("copied");
-    }, 2000);
-    showToast("تم نسخ الرابط، افتحه بالمتصفح 📋");
-  };
-
-  if(navigator.clipboard && window.isSecureContext){
-    navigator.clipboard.writeText(input.value).then(doCopiedUI).catch(() => {
-      fallbackCopy(input, doCopiedUI);
-    });
-  }else{
-    fallbackCopy(input, doCopiedUI);
-  }
-}
-
-function fallbackCopy(input, cb){
-  input.removeAttribute("readonly");
-  input.select();
-  input.setSelectionRange(0, 99999);
-  try{
-    document.execCommand("copy");
-    cb();
-  }catch(e){
-    showToast("تعذر النسخ، حدّد الرابط يدويًا", true);
-  }
-  input.setAttribute("readonly", "true");
-}
-
-let pendingFile = null;
-
-function fileSelected(event){
-  const file = event.target.files[0];
-  if(!file) return;
-  pendingFile = file;
-
-  document.getElementById("fileChip").style.display = "flex";
-  document.getElementById("fileChipName").textContent = file.name;
-
-  confirmRestore(file);
-}
-
-function confirmRestore(file){
-  const sure = confirm(
-    "هل أنت متأكد من استعادة هذه النسخة؟\n\nستُستبدل كل البيانات الحالية بمحتوى الملف ولا يمكن التراجع."
-  );
-  if(!sure){
-    resetFileInput();
-    return;
-  }
-  restoreFromFile(file);
-}
-
-function resetFileInput(){
-  document.getElementById("fileInput").value = "";
-  document.getElementById("fileChip").style.display = "none";
-  pendingFile = null;
-}
-
-function restoreFromFile(file){
-  const reader = new FileReader();
-  reader.onload = async (e) => {
-    try{
-      const data = JSON.parse(e.target.result);
-
-      // ── تحقق من البنية قبل المساس بأي بيانات ──
-      const isNew = data && data.__kanashi_backup__ === true && data.indexedDB && typeof data.indexedDB === "object";
-      const isOld = data && typeof data === "object" && !Array.isArray(data) && !data.__kanashi_backup__;
-      if(!isNew && !isOld){
-        throw new Error("invalid-backup");
-      }
-      if(isNew && !Array.isArray(data.indexedDB.students)){
-        throw new Error("invalid-backup");
-      }
-
-      // ── نسخة أمان تلقائية من الحالة الحالية قبل الاستبدال ──
-      try{
-        const snapshot = { __kanashi_backup__: true, localStorage: {}, indexedDB: await collectIndexedDBData() };
-        for(let i=0; i<localStorage.length; i++){
-          const k = localStorage.key(i);
-          if(k && k.indexOf("firebase:") !== 0) snapshot.localStorage[k] = localStorage.getItem(k);
-        }
-        sessionStorage.setItem("__pre_restore_snapshot__", JSON.stringify(snapshot));
-      }catch(_){}
-
-      if(isNew){
-        window.localStorage.clear();
-        const ls = data.localStorage || {};
-        if(Array.isArray(ls)){
-          ls.forEach(it => { if(it && typeof it.k === "string") window.localStorage.setItem(it.k, it.v); });
-        }else{
-          Object.keys(ls).forEach(key => window.localStorage.setItem(key, ls[key]));
-        }
-        await restoreIndexedDBData(data.indexedDB);
-      }else{
-        // ── توافق مع نسخ احتياطية قديمة (localStorage فقط) ──
-        window.localStorage.clear();
-        Object.keys(data).forEach(key => {
-          window.localStorage.setItem(key, data[key]);
-        });
-      }
-
-      showToast("تمت استعادة البيانات بنجاح ✅");
-      refreshStats();
-    }catch(err){
-      showToast("الملف غير صالح، تأكد أنه ملف النسخة الاحتياطية الأصلي", true);
-    }
-    resetFileInput();
-  };
-  reader.readAsText(file);
-}
-
-if(incomingData === null){
-  openIDB().then(refreshStats);
-}
-</script>
-
-<!-- ============================================================
-     مزامنة عبر كود — تستعمل قاعدة بيانات "tfasilo" (نفس قاعدة كود الاشتراك في index.html)
-     ============================================================ -->
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-  import { getDatabase, ref, set, get, child, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-
-  const firebaseConfig = {
-      apiKey: "AIzaSyDGRXACLgFqr7iyyO_S_Ae-XBUWLUpx3Ek",
-      authDomain: "tafasilo-af613.firebaseapp.com",
-      projectId: "tafasilo-af613",
-      databaseURL: "https://tafasilo-af613-default-rtdb.firebaseio.com",
-      storageBucket: "tafasilo-af613.firebasestorage.app",
-      messagingSenderId: "161686251966",
-      appId: "1:161686251966:web:2ee3ccb3bc5163bbb171ef"
-  };
-
-  const syncApp = initializeApp(firebaseConfig, "syncApp");
-  const rtdb = getDatabase(syncApp);
-  const SYNC_PATH = "device_sync/";
-  const LAST_CODE_KEY   = "kanashi_last_sync_code";
-  const CODE_EXPIRES_KEY = "kanashi_sync_code_expires_at";
-  const VALID_MS = 10 * 60 * 1000; // 10 دقائق: مدة صلاحية الكود + فترة التبريد بين كل إنشاء وآخر
-
-  let countdownTimer = null;
-
-  function setSyncStatus(text){
-    document.getElementById("syncStatus").classList.add("show");
-    document.getElementById("syncStatusText").textContent = text;
-  }
-
-  function getCleanCode(){
-    return document.getElementById("syncCode").value.trim().toUpperCase().replace(/\s+/g, "");
-  }
-
-  function fmtMMSS(ms){
-    const total = Math.max(0, Math.ceil(ms / 1000));
-    const m = Math.floor(total / 60);
-    const s = total % 60;
-    return String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
-  }
-
-  window.copyCode = function(){
-    const input = document.getElementById("syncCode");
-    const code = getCleanCode();
-    if(!code){ showToast("لا يوجد كود لنسخه", true); return; }
-    const btn = document.getElementById("copyCodeBtn");
-    const done = () => {
-      btn.classList.add("copied");
-      showToast("تم نسخ الكود، شاركه مع الجهاز الآخر 📋");
-      setTimeout(() => btn.classList.remove("copied"), 1800);
-    };
-    if(navigator.clipboard && window.isSecureContext){
-      navigator.clipboard.writeText(code).then(done).catch(() => {
-        input.removeAttribute("readonly"); input.select(); input.setSelectionRange(0, 99999);
-        try{ document.execCommand("copy"); done(); }catch(e){ showToast("تعذر النسخ، حدّد الكود يدويًا", true); }
-      });
-    }else{
-      input.select(); input.setSelectionRange(0, 99999);
-      try{ document.execCommand("copy"); done(); }catch(e){ showToast("ما قدرنا ننسخ، حدد الكود يدويًا", true); }
-    }
-  };
-
-  /* ── المؤقّت التنازلي: نفس المدة تمثل صلاحية الكود وفترة التبريد قبل إنشاء كود جديد ── */
-  function startCountdown(code, expiresAt){
-    const timerEl = document.getElementById("syncTimer");
-    const createBtn = document.getElementById("createCodeBtn");
-    timerEl.style.display = "block";
-    timerEl.classList.remove("expired");
-
-    clearInterval(countdownTimer);
-
-    function tick(){
-      const remain = expiresAt - Date.now();
-      if(remain <= 0){
-        clearInterval(countdownTimer);
-        timerEl.textContent = "⚠️ انتهت صلاحية هذا الكود وتحذف تلقائيًا — تقدر تنشئ كود جديد الآن";
-        timerEl.classList.add("expired");
-        createBtn.disabled = false;
-        createBtn.innerHTML = '<i class="fas fa-plus-circle"></i> إنشاء كود جديد يحتوي بياناتك الحالية';
-        localStorage.removeItem(CODE_EXPIRES_KEY);
-        return;
-      }
-      timerEl.textContent = `⏳ الكود صالح لمدة: ${fmtMMSS(remain)} — وما تقدر تنشئ كود جديد إلا بعد نفس المدة`;
-      createBtn.disabled = true;
-    }
-    tick();
-    countdownTimer = setInterval(tick, 1000);
-
-    // حذف تلقائي للكود من القاعدة لو الصفحة باقية مفتوحة عند انتهاء الوقت (أفضل جهد)
-    setTimeout(async () => {
-      try{ await remove(ref(rtdb, SYNC_PATH + code)); }catch(e){}
-    }, Math.max(expiresAt - Date.now(), 0));
-  }
-
-  /* ── إنشاء كود جديد + رفع البيانات عليه مباشرة ── */
-  window.createSyncCode = async function(){
-    const now = Date.now();
-    const savedExpires = Number(localStorage.getItem(CODE_EXPIRES_KEY) || 0);
-
-    if(savedExpires > now){
-      showToast("يجب الانتظار " + fmtMMSS(savedExpires - now) + " قبل إنشاء كود جديد", true);
-      return;
-    }
-
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // بدون أحرف/أرقام متشابهة
-    let code = "";
-    for (let i = 0; i < 12; i++) code += chars[Math.floor(Math.random() * chars.length)];
-    document.getElementById("syncCode").value = code;
-
-    const btn = document.getElementById("createCodeBtn");
-    const original = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin-fast"></i> جاري الإنشاء والرفع...';
-
-    try{
-      // نجمع localStorage كمصفوفة {k, v} بدل كائن، لأن أسماء بعض المفاتيح
-      // (مثل مفاتيح Firebase الداخلية firebase:host:...) تحتوي نقاط "."
-      // وقاعدة بيانات Realtime ما تقبلش نقاط بأسماء الخصائص (المفاتيح).
-      const localData = [];
-      for(let i=0; i<window.localStorage.length; i++){
-        const key = window.localStorage.key(i);
-        if(!key || key.indexOf("firebase:") === 0) continue;
-        localData.push({ k: key, v: window.localStorage.getItem(key) });
-      }
-      const idbData = await collectIndexedDBData();
-      const expiresAt = now + VALID_MS;
-
-      await set(ref(rtdb, SYNC_PATH + code), {
-        localStorage: localData,
-        indexedDB: idbData,
-        updatedAt: now,
-        expiresAt: expiresAt
-      });
-
-      localStorage.setItem(LAST_CODE_KEY, code);
-      localStorage.setItem(CODE_EXPIRES_KEY, String(expiresAt));
-
-      const sc = (idbData.students || []).length;
-      const gc = (idbData.groups || []).length;
-      setSyncStatus(`تم إنشاء الكود "${code}" وهو يحتوي الآن نسخة من بياناتك الحالية (${sc} تلميذ، ${gc} فوج). شاركه مع جهازك الثاني وادخله هناك قبل ما تنتهي صلاحيته.`);
-      showToast("تم إنشاء الكود ورفع بياناتك عليه ✅");
-      startCountdown(code, expiresAt);
-    }catch(e){
-      console.error("Sync create error:", e);
-      const detail = (e && (e.code || e.message)) ? (e.code || e.message) : String(e);
-      showToast("تعذر الإنشاء: " + detail, true);
-      setSyncStatus("فشل الإنشاء — التفاصيل: " + detail + ". إذا كان الخطأ PERMISSION_DENIED فهذا يعني أن قواعد قاعدة البيانات لا تسمح بالكتابة على مسار device_sync، ويجب إضافتها من إعدادات Firebase.");
-      btn.disabled = false;
-      btn.innerHTML = original;
-    }
-  };
-
-  /* ── سحب بيانات بالكود ── */
-  window.syncDownload = async function(){
-    const code = getCleanCode();
-    if(!code){ showToast("اكتب الكود الذي حصلت عليه من الجهاز الأول", true); return; }
-
-    const sure = confirm("هذا الإجراء يمسح بيانات هذا الجهاز الحالية ويستبدلها بالبيانات المحفوظة تحت هذا الكود.\n\nهل أنت متأكد من المتابعة؟");
-    if(!sure) return;
-
-    const btn = document.getElementById("syncDownloadBtn");
-    const original = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin-fast"></i> سحب...';
-
-    try{
-      const snap = await get(child(ref(rtdb), SYNC_PATH + code));
-      if(!snap.exists()){
-        showToast("لا توجد بيانات محفوظة تحت هذا الكود، تأكد من صحته", true);
-        return;
-      }
-      const data = snap.val();
-
-      // تحقق من انتهاء صلاحية الكود (10 دقائق من وقت الإنشاء)
-      if(data.expiresAt && Date.now() > data.expiresAt){
-        try{ await remove(ref(rtdb, SYNC_PATH + code)); }catch(e){}
-        showToast("انتهت صلاحية هذا الكود، اطلب من الجهاز الأول إنشاء كود جديد", true);
-        setSyncStatus("انتهت صلاحية هذا الكود وحُذف. الأكواد صالحة لمدة 10 دقائق فقط من وقت إنشائها.");
-        return;
-      }
-
-      window.localStorage.clear();
-      // ندعم الصيغتين: القديمة (كائن) والجديدة (مصفوفة {k,v}) لأي بيانات سابقة
-      if(Array.isArray(data.localStorage)){
-        data.localStorage.forEach(item => {
-          if(item && typeof item.k === "string") window.localStorage.setItem(item.k, item.v);
-        });
-      }else{
-        Object.keys(data.localStorage || {}).forEach(key => {
-          window.localStorage.setItem(key, data.localStorage[key]);
-        });
-      }
-      await restoreIndexedDBData(data.indexedDB);
-
-      const sc = (data.indexedDB && data.indexedDB.students || []).length;
-      const gc = (data.indexedDB && data.indexedDB.groups || []).length;
-      setSyncStatus(`تم السحب بنجاح — ${sc} تلميذ، ${gc} فوج. البيانات الآن محدّثة على هذا الجهاز.`);
-      showToast("تم استرجاع البيانات بنجاح ✅");
-      refreshStats();
-    }catch(e){
-      console.error("Sync download error:", e);
-      const detail = (e && (e.code || e.message)) ? (e.code || e.message) : String(e);
-      showToast("تعذر السحب: " + detail, true);
-      setSyncStatus("فشل السحب — التفاصيل: " + detail + ". إذا كان الخطأ PERMISSION_DENIED فهذا يعني أن قواعد قاعدة البيانات لا تسمح بالقراءة من مسار device_sync، ويجب إضافتها من إعدادات Firebase.");
-    }finally{
-      btn.disabled = false;
-      btn.innerHTML = original;
-    }
-  };
-
-  // عند فتح الصفحة (فقط بالوضع العادي، مو وضع الاستقبال): نرجّع آخر كود ونكمّل المؤقت لو مازال ساري
-  if(!document.getElementById("normalMode").classList.contains("hide")){
-    const lastCode = localStorage.getItem(LAST_CODE_KEY);
-    const savedExpires = Number(localStorage.getItem(CODE_EXPIRES_KEY) || 0);
-    if(lastCode) document.getElementById("syncCode").value = lastCode;
-    if(lastCode && savedExpires > Date.now()){
-      startCountdown(lastCode, savedExpires);
-    }else if(savedExpires && savedExpires <= Date.now()){
-      localStorage.removeItem(CODE_EXPIRES_KEY);
-    }
-  }
-</script>
-
+<script src="license.js"></script>
 <script src="pwa.js" defer></script>
+<script>
+    /* ═══════════════════════════════════════════════════════════
+       التحقق من الكود مرة واحدة فقط ثم يُخزَّن في IndexedDB (kanashi_license).
+       • بعد ذلك يعمل التطبيق دون إنترنت حتى انتهاء مدة الاشتراك.
+       • عند توفر الإنترنت يُعاد التحقق تلقائيًا (تجديد / إلغاء الكود).
+       ═══════════════════════════════════════════════════════════ */
+    const FB_VER = "10.7.1";
+    const firebaseConfig = {
+        apiKey: "AIzaSyDGRXACLgFqr7iyyO_S_Ae-XBUWLUpx3Ek",
+        authDomain: "tafasilo-af613.firebaseapp.com",
+        projectId: "tafasilo-af613",
+        databaseURL: "https://tafasilo-af613-default-rtdb.firebaseio.com",
+        storageBucket: "tafasilo-af613.firebasestorage.app",
+        messagingSenderId: "161686251966",
+        appId: "1:161686251966:web:2ee3ccb3bc5163bbb171ef"
+    };
+    const CLOCK_TOLERANCE = 10 * 60 * 1000;   // سماح بسيط لفروق الساعة
+    const NET_TIMEOUT     = 8000;
+    let redirectTimer = null;
+
+    /* ========== Firebase يُحمَّل عند الحاجة فقط (لا يعطّل الصفحة دون إنترنت) ========== */
+    let _fb = null;
+    async function fb() {
+        if (_fb) return _fb;
+        const [appM, dbM] = await Promise.all([
+            import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app.js`),
+            import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-database.js`)
+        ]);
+        const app = appM.initializeApp(firebaseConfig);
+        _fb = { db: dbM.getDatabase(app), m: dbM };
+        return _fb;
+    }
+    function withTimeout(p, ms = NET_TIMEOUT) {
+        return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+    }
+    const isOnline = () => navigator.onLine !== false;
+
+    /* ========== بصمة الجهاز (للتجربة المجانية) ========== */
+    function getDeviceFingerprint() {
+        const raw = [navigator.userAgent, navigator.language, screen.width + 'x' + screen.height, screen.colorDepth,
+            Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.hardwareConcurrency || 0, navigator.platform || ''].join('|');
+        let h = 0;
+        for (let i = 0; i < raw.length; i++) h = Math.imul(31, h) + raw.charCodeAt(i) | 0;
+        return 'fp_' + Math.abs(h).toString(16).padStart(8, '0');
+    }
+
+    /* ========== سؤال الخادم عن الكود: valid / invalid، وترمي خطأ إن تعذّر الاتصال ========== */
+    async function fetchLicense(code) {
+        const f = await withTimeout(fb());
+        const snap = await withTimeout(f.m.get(f.m.child(f.m.ref(f.db), 'licenses/' + code)));
+        if (!snap.exists()) return { status: 'invalid' };
+        const d = snap.val();
+        if (Date.now() > d.expiresAt) {
+            try { await f.m.remove(f.m.ref(f.db, 'licenses/' + code)); } catch (e) {}
+            return { status: 'invalid' };
+        }
+        return { status: 'valid', expiresAt: d.expiresAt };
+    }
+
+    async function checkTrialOnServer() {
+        const f = await withTimeout(fb());
+        const snap = await withTimeout(f.m.get(f.m.child(f.m.ref(f.db), 'trials/' + getDeviceFingerprint())));
+        if (!snap.exists()) return { used: false, active: false };
+        const d = snap.val();
+        return { used: true, active: Date.now() < d.expiresAt, expiresAt: d.expiresAt };
+    }
+
+    /* ========== واجهة ========== */
+    const $ = id => document.getElementById(id);
+
+    function showLogin(msgHtml) {
+        $("loading").style.display = "none";
+        $("mainContent").style.display = "block";
+        $("successScreen").style.display = "none";
+        if (msgHtml) { const em = $("errorMsg"); em.innerHTML = msgHtml; em.style.display = "block"; }
+    }
+
+    function showSuccess({ title, sub, remainingText, synced }) {
+        $("loading").style.display = "none";
+        $("mainContent").style.display = "none";
+        $("successScreen").style.display = "block";
+        if (title) $("successTitle").textContent = title;
+        if (sub)   $("successSub").textContent   = sub;
+        if (remainingText) {
+            $("licenseInfo").style.display = "block";
+            $("liRemaining").textContent = remainingText;
+            const row = $("liSync");
+            row.className = "li-row small " + (synced ? "ok" : "off");
+            $("liSyncText").textContent = synced ? "تم التحقق من الخادم الآن" : "يعمل دون اتصال — سيُعاد التحقق عند توفر الإنترنت";
+            row.querySelector("i").className = synced ? "fas fa-circle-check" : "fas fa-wifi-slash";
+        }
+    }
+
+    window.goHome = function () { clearTimeout(redirectTimer); window.location.href = "home.html"; };
+    function scheduleRedirect() { clearTimeout(redirectTimer); redirectTimer = setTimeout(goHome, 3000); }
+
+    /* ========== حفظ/تحديث سجل الاشتراك ========== */
+    async function saveLicense(code, expiresAt) {
+        const now = Date.now();
+        await KLicense.set("license", { code, expiresAt, verifiedAt: now, lastSeen: now });
+        try { localStorage.setItem("kanashi_code", code); } catch (e) {}   // توافق مع النسخ السابقة
+    }
+    async function touchLastSeen(rec) {
+        rec.lastSeen = Math.max(rec.lastSeen || 0, Date.now());
+        await KLicense.set("license", rec);
+    }
+
+    /* ========== التدفق الرئيسي عند فتح الصفحة ========== */
+    async function init() {
+        // ترحيل الكود المحفوظ بالنسخة القديمة (localStorage) إلى IndexedDB عند أول اتصال
+        let rec = await KLicense.get("license");
+        if (!rec) {
+            const legacy = (() => { try { return localStorage.getItem("kanashi_code"); } catch (e) { return null; } })();
+            if (legacy) {
+                if (!isOnline()) return showLogin('<i class="fas fa-wifi-slash"></i> يلزم اتصال بالإنترنت مرة واحدة للتحقق من كودك المحفوظ.');
+                $("mainContent").style.display = "none"; $("loading").style.display = "block";
+                try {
+                    const r = await fetchLicense(legacy);
+                    if (r.status === 'valid') { await saveLicense(legacy, r.expiresAt); rec = await KLicense.get("license"); }
+                    else { try { localStorage.removeItem("kanashi_code"); } catch (e) {} return showLogin('<i class="fas fa-times-circle"></i> انتهت صلاحية الكود المحفوظ. أدخل كودًا جديدًا.'); }
+                } catch (e) { return showLogin('<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بالخادم. حاول مجددًا.'); }
+            }
+        }
+
+        if (rec) return await enterWithRecord(rec);
+
+        // لا يوجد اشتراك: هل هناك تجربة مجانية سارية؟
+        const trial = await KLicense.get("trial");
+        if (trial && trial.expiresAt > Date.now()) return enterTrial(trial.expiresAt);
+        if (trial && trial.expiresAt <= Date.now()) markTrialUsed();
+        else if (isOnline()) {
+            try { const st = await checkTrialOnServer();
+                if (st.used && st.active) { await KLicense.set("trial", { expiresAt: st.expiresAt }); return enterTrial(st.expiresAt); }
+                if (st.used) markTrialUsed();
+            } catch (e) {}
+        }
+    }
+
+    function markTrialUsed() {
+        const btn = $("btnTrial"), msg = $("trialMsg");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-ban"></i> انتهت تجربتك المجانية';
+        msg.innerHTML = '<i class="fas fa-info-circle"></i> لقد استخدمت ساعتك المجانية. اشترك للمتابعة!';
+        msg.style.display = "block";
+    }
+
+    async function enterWithRecord(rec) {
+        const now = Date.now();
+        const clockWentBack = rec.lastSeen && now < rec.lastSeen - CLOCK_TOLERANCE;
+        const validLocally = rec.expiresAt > now && !clockWentBack;
+
+        if (validLocally) {
+            // يدخل فورًا دون إنترنت؛ وإن توفر الإنترنت نتحقق في الخلفية مع انتظار قصير
+            await touchLastSeen(rec);
+            let synced = false;
+            if (isOnline()) {
+                try {
+                    const r = await withTimeout(fetchLicense(rec.code), 2800);
+                    if (r.status === 'invalid') {
+                        await KLicense.del("license"); try { localStorage.removeItem("kanashi_code"); } catch (e) {}
+                        return showLogin('<i class="fas fa-times-circle"></i> تم إلغاء هذا الاشتراك أو انتهت صلاحيته. أدخل كودًا جديدًا.');
+                    }
+                    rec.expiresAt = r.expiresAt; rec.verifiedAt = Date.now(); synced = true;   // يشمل التجديد
+                    await KLicense.set("license", rec);
+                } catch (e) { /* لا اتصال فعلي: نتابع بالبيانات المحلية */ }
+            }
+            showSuccess({ title: "أهلاً بعودتك!", sub: "جارٍ تحويلك إلى التطبيق...", remainingText: KLicense.fmtRemaining(rec.expiresAt - Date.now()), synced });
+            return scheduleRedirect();
+        }
+
+        // انتهى محليًا أو الساعة رُجِّعت للخلف: نحتاج الخادم
+        if (!isOnline()) {
+            return showLogin(clockWentBack
+                ? '<i class="fas fa-clock"></i> تم رصد تغيير في ساعة الجهاز. اتصل بالإنترنت للتحقق من اشتراكك.'
+                : '<i class="fas fa-wifi-slash"></i> انتهت مدة الاشتراك المحفوظة. اتصل بالإنترنت للتحقق من التجديد.');
+        }
+        $("mainContent").style.display = "none"; $("loading").style.display = "block";
+        try {
+            const r = await fetchLicense(rec.code);
+            if (r.status === 'valid') { rec.expiresAt = r.expiresAt; rec.verifiedAt = Date.now(); rec.lastSeen = Date.now(); await KLicense.set("license", rec); return enterWithRecord(rec); }
+            await KLicense.del("license"); try { localStorage.removeItem("kanashi_code"); } catch (e) {}
+            showLogin('<i class="fas fa-times-circle"></i> انتهى اشتراكك. تواصل مع المطور للتجديد.');
+        } catch (e) {
+            showLogin('<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بالخادم. حاول مجددًا.');
+        }
+    }
+
+    function enterTrial(expiresAt) {
+        $("successCircle").classList.add("trial-success-circle");
+        $("successTitle").classList.add("trial-success-title");
+        showSuccess({ title: "الساعة المجانية فعّالة", sub: "استمتع بالتطبيق كاملاً...", remainingText: KLicense.fmtRemaining(expiresAt - Date.now()), synced: false });
+        $("liSyncText").textContent = "تجربة مجانية";
+        scheduleRedirect();
+    }
+
+    /* ========== دخول بكود جديد (يحتاج إنترنت مرة واحدة فقط) ========== */
+    window.checkSubscription = async () => {
+        const code = $("keyCode").value.trim();
+        if (!code) return;
+        $("errorMsg").style.display = "none";
+        if (!isOnline()) {
+            return showLogin('<i class="fas fa-wifi-slash"></i> يلزم الاتصال بالإنترنت لتفعيل الكود لأول مرة. بعدها يعمل التطبيق دون إنترنت.');
+        }
+        $("loading").style.display = "block";
+        $("btnLogin").disabled = true;
+        try {
+            const r = await fetchLicense(code);
+            if (r.status === 'valid') {
+                await saveLicense(code, r.expiresAt);
+                const rec = await KLicense.get("license");
+                showSuccess({ title: "تم التحقق بنجاح!", sub: "جارٍ تحويلك إلى التطبيق...", remainingText: KLicense.fmtRemaining(r.expiresAt - Date.now()), synced: true });
+                scheduleRedirect();
+            } else {
+                showLogin('<i class="fas fa-times-circle"></i> الكود خاطئ أو منتهي الصلاحية.');
+            }
+        } catch (e) {
+            showLogin('<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.');
+        }
+        $("btnLogin").disabled = false;
+        $("loading").style.display = "none";
+    };
+
+    /* ========== التجربة المجانية ========== */
+    window.startFreeTrial = async () => {
+        const btn = $("btnTrial"), msg = $("trialMsg");
+        msg.style.display = "none";
+        const local = await KLicense.get("trial");
+        if (local && local.expiresAt > Date.now()) return enterTrial(local.expiresAt);
+        if (local) return markTrialUsed();
+        if (!isOnline()) { msg.innerHTML = '<i class="fas fa-wifi-slash"></i> تفعيل التجربة المجانية يحتاج اتصالاً بالإنترنت.'; msg.style.display = "block"; return; }
+        btn.disabled = true;
+        try {
+            const st = await checkTrialOnServer();
+            if (st.used && st.active) { await KLicense.set("trial", { expiresAt: st.expiresAt }); return enterTrial(st.expiresAt); }
+            if (st.used) return markTrialUsed();
+            const f = await fb();
+            const expiresAt = Date.now() + 60 * 60 * 1000;
+            await withTimeout(f.m.set(f.m.ref(f.db, 'trials/' + getDeviceFingerprint()), { createdAt: Date.now(), expiresAt }));
+            await KLicense.set("trial", { expiresAt });
+            enterTrial(expiresAt);
+        } catch (e) {
+            msg.innerHTML = '<i class="fas fa-exclamation-triangle"></i> خطأ في الاتصال. حاول مجددًا.';
+            msg.style.display = "block";
+            btn.disabled = false;
+        }
+    };
+
+    /* ========== عند عودة الإنترنت وأنت على شاشة الدخول: أعد المحاولة تلقائيًا ========== */
+    window.addEventListener("online", () => {
+        if ($("successScreen").style.display !== "block" && $("loading").style.display !== "block") init();
+    });
+
+    window.onload = init;
+</script>
 </body>
 </html>
