@@ -1,5 +1,5 @@
 /* Service Worker — يتيح عمل كناشي دون إنترنت */
-const CACHE = 'kanashi-v5';
+const CACHE = 'kanashi-v6';
 const LOCAL = ['./', 'index.html', 'home.html', 'students.html', 'groups.html', 'subs.html', 'analytics.html',
   'jd.html', 'pdf.html', 'backup.html', 'cards.html', 'receipt.html', 'renewals.html', 'receipts.js', 'scan.html', 'qr.js', 'license.js', 'pwa.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'www.gstatic.com'];

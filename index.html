@@ -518,11 +518,12 @@
         const snap = await withTimeout(f.m.get(f.m.child(f.m.ref(f.db), 'licenses/' + code)));
         if (!snap.exists()) return { status: 'invalid' };
         const d = snap.val();
-        if (Date.now() > d.expiresAt) {
-            try { await f.m.remove(f.m.ref(f.db, 'licenses/' + code)); } catch (e) {}
+        const exp = KLicense.recordExpiry(d);            // يدعم كودات مدى الحياة بأي صيغة
+        if (!KLicense.isLifetime(exp) && Date.now() > exp) {
+            try { await f.m.remove(f.m.ref(f.db, 'licenses/' + code)); } catch (e) {}   // لا يُحذف أبدًا كود مدى الحياة
             return { status: 'invalid' };
         }
-        return { status: 'valid', expiresAt: d.expiresAt };
+        return { status: 'valid', expiresAt: exp };
     }
 
     async function checkTrialOnServer() {
@@ -613,6 +614,7 @@
     }
 
     async function enterWithRecord(rec) {
+        rec.expiresAt = KLicense.norm(rec.expiresAt);   // يصلح سجلات محفوظة سابقًا بلا تاريخ (مدى الحياة)
         const now = Date.now();
         const clockWentBack = rec.lastSeen && now < rec.lastSeen - CLOCK_TOLERANCE;
         const validLocally = rec.expiresAt > now && !clockWentBack;
@@ -715,10 +717,17 @@
 
     /* ========== عند عودة الإنترنت وأنت على شاشة الدخول: أعد المحاولة تلقائيًا ========== */
     window.addEventListener("online", () => {
-        if ($("successScreen").style.display !== "block" && $("loading").style.display !== "block") init();
+        if ($("successScreen").style.display !== "block" && $("loading").style.display !== "block") safeInit();
     });
 
-    window.onload = init;
+    /* شبكة أمان: أي خطأ غير متوقع أو تعليق يُظهر شاشة الدخول بدل صفحة فارغة */
+    function safeInit() {
+        const wd = setTimeout(() => {
+            if ($("successScreen").style.display !== "block") showLogin('<i class="fas fa-exclamation-triangle"></i> تأخر التحقق. أدخل كودك أو حاول مجددًا.');
+        }, 15000);
+        init().then(() => clearTimeout(wd)).catch(() => { clearTimeout(wd); showLogin('<i class="fas fa-exclamation-triangle"></i> حدث خطأ غير متوقع. أدخل كودك للمتابعة.'); });
+    }
+    window.onload = safeInit;
 </script>
 </body>
 </html>

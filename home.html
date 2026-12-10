@@ -1034,12 +1034,13 @@
     // 1) الاشتراك
     try {
         const rec = await KLicense.get("license");
+        if (rec) rec.expiresAt = KLicense.norm(rec.expiresAt);
         if (rec && rec.expiresAt > Date.now()) {
             const left = rec.expiresAt - Date.now();
             const el = document.getElementById("stLicense");
             el.style.display = "flex";
             document.getElementById("stLicenseVal").textContent = KLicense.fmtRemaining(left);
-            document.getElementById("stLicenseSub").textContent = "ينتهي في " + new Date(rec.expiresAt).toLocaleDateString("ar-DZ");
+            document.getElementById("stLicenseSub").textContent = KLicense.isLifetime(rec.expiresAt) ? "اشتراك دائم دون تاريخ انتهاء" : "ينتهي في " + new Date(rec.expiresAt).toLocaleDateString("ar-DZ");
             if (left < 3 * 86400000) el.classList.add("low");
         }
     } catch(e) {}
