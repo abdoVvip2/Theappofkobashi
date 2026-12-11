@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="theme.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>النسخ الاحتياطي والاستعادة</title>
@@ -285,7 +287,7 @@
       <div class="icon" id="cardIcon">💾</div>
       <div class="status-badge" id="statusBadge">جاري التجهيز</div>
       <h1 id="rTitle">جاري تجهيز نسختك الاحتياطية...</h1>
-      <p id="rDesc">إذا ما بدأ التحميل تلقائيًا خلال ثوانٍ، اضغط الزر تحت.</p>
+      <p id="rDesc">إذا لم يبدأ التحميل تلقائيًا خلال ثوانٍ، اضغط الزر تحت.</p>
       <button class="main-btn blue" id="dlBtn" onclick="doDownload()">⬇️ تحميل الملف الآن</button>
     </div>
   </div>
@@ -297,7 +299,7 @@
       <span class="icon">⚙️</span>
       <div>
         <h1>النسخ الاحتياطي والاستعادة</h1>
-        <p>احفظ بياناتك أو رجّعها في أي وقت</p>
+        <p>احفظ بياناتك أو أعدها في أي وقت</p>
       </div>
     </div>
 
@@ -324,8 +326,8 @@
         <div class="section-title">💾 حفظ نسخة</div>
       </div>
       <div class="section-desc">
-        يحفظ هذا الخيار كل بياناتك الحالية في ملف واحد، تقدر ترجع له لاحقًا أو تنقله لجهاز ثاني.
-        بيتم فتح صفحة التحميل في متصفحك.
+        يحفظ هذا الخيار كل بياناتك الحالية في ملف واحد، يمكنك استرجاعه لاحقًا أو نقله إلى جهاز آخر.
+        ستُفتح صفحة التحميل في متصفحك.
       </div>
       <button class="main-btn blue" onclick="downloadBackup()">
         ⬇️ تحميل نسخة احتياطية
@@ -333,7 +335,7 @@
 
       <div class="info-box" id="openInfo">
         <span class="ic">ℹ️</span>
-        <span>إذا ما انفتح المتصفح تلقائيًا، انسخ الرابط تحت وافتحه يدويًا في متصفحك (كروم / سفاري).</span>
+        <span>إذا لم يُفتح المتصفح تلقائيًا، انسخ الرابط أدناه وافتحه يدويًا في متصفحك (كروم / سفاري).</span>
       </div>
       <div class="link-row" id="linkRow">
         <input type="text" id="linkInput" readonly>
@@ -374,7 +376,7 @@
         <div class="section-title">🔗 نقل البيانات بكود بين جهازين</div>
       </div>
       <div class="section-desc">
-        اضغط "إنشاء كود جديد" من هذا الجهاز — يتولّد كود وتُرفع عليه نسخة من بياناتك الحالية تلقائياً. بعدها افتح نفس الصفحة في الجهاز الثاني، اكتب نفس الكود، واضغط "سحب".
+        اضغط "إنشاء كود جديد" من هذا الجهاز — يتولّد كود وتُرفع عليه نسخة من بياناتك الحالية تلقائياً. بعدها افتح نفس الصفحة في الجهاز الآخر، اكتب نفس الكود، واضغط "سحب".
       </div>
 
       <div class="code-row">
@@ -589,7 +591,7 @@ async function downloadBackup(){
   const idbHasData = IDB_STORES.some(s => (idbData[s] || []).length > 0);
 
   if(Object.keys(localData).length === 0 && !idbHasData){
-    showToast("ما فيه بيانات لحفظها حاليًا", true);
+    showToast("لا توجد بيانات لحفظها حاليًا", true);
     return;
   }
 
@@ -803,7 +805,7 @@ if(incomingData === null){
       });
     }else{
       input.select(); input.setSelectionRange(0, 99999);
-      try{ document.execCommand("copy"); done(); }catch(e){ showToast("ما قدرنا ننسخ، حدد الكود يدويًا", true); }
+      try{ document.execCommand("copy"); done(); }catch(e){ showToast("تعذر النسخ، حدّد الكود يدويًا", true); }
     }
   };
 
@@ -820,14 +822,14 @@ if(incomingData === null){
       const remain = expiresAt - Date.now();
       if(remain <= 0){
         clearInterval(countdownTimer);
-        timerEl.textContent = "⚠️ انتهت صلاحية هذا الكود وتحذف تلقائيًا — تقدر تنشئ كود جديد الآن";
+        timerEl.textContent = "⚠️ انتهت صلاحية هذا الكود وحُذف تلقائيًا — يمكنك إنشاء كود جديد الآن";
         timerEl.classList.add("expired");
         createBtn.disabled = false;
         createBtn.innerHTML = '<i class="fas fa-plus-circle"></i> إنشاء كود جديد يحتوي بياناتك الحالية';
         localStorage.removeItem(CODE_EXPIRES_KEY);
         return;
       }
-      timerEl.textContent = `⏳ الكود صالح لمدة: ${fmtMMSS(remain)} — وما تقدر تنشئ كود جديد إلا بعد نفس المدة`;
+      timerEl.textContent = `⏳ الكود صالح لمدة: ${fmtMMSS(remain)} — ولا يمكنك إنشاء كود جديد إلا بعد المدة نفسها`;
       createBtn.disabled = true;
     }
     tick();
@@ -884,7 +886,7 @@ if(incomingData === null){
 
       const sc = (idbData.students || []).length;
       const gc = (idbData.groups || []).length;
-      setSyncStatus(`تم إنشاء الكود "${code}" وهو يحتوي الآن نسخة من بياناتك الحالية (${sc} تلميذ، ${gc} فوج). شاركه مع جهازك الثاني وادخله هناك قبل ما تنتهي صلاحيته.`);
+      setSyncStatus(`تم إنشاء الكود "${code}" وهو يحتوي الآن نسخة من بياناتك الحالية (${sc} تلميذ، ${gc} فوج). شاركه مع جهازك الآخر وأدخله هناك قبل انتهاء صلاحيته.`);
       showToast("تم إنشاء الكود ورفع بياناتك عليه ✅");
       startCountdown(code, expiresAt);
     }catch(e){

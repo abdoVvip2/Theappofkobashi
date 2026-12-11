@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="theme.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>كناشي Pro</title>
@@ -487,7 +489,10 @@
         .st-ins button { border:none; background:var(--blue); color:#fff; font-family:inherit; font-weight:800; padding:8px 14px; border-radius:10px; cursor:pointer; }
         .dev-link { display:block; text-align:center; color:var(--text-muted); font-size:.8rem; font-weight:700; margin-top:18px; text-decoration:none; }
         .dev-link i { color:#1877f2; margin-left:6px; }
-    </style>
+            .quick-bar { display:flex; gap:8px; justify-content:flex-end; margin:0 0 10px; }
+        .quick-bar button { height:38px; min-width:38px; padding:0 12px; border-radius:99px; border:1.5px solid #dbe4f3; background:#fff; color:#1e3a8a; font:800 .8rem Cairo,sans-serif; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(30,58,138,.08); }
+        .quick-bar button i { font-size:1rem; }
+</style>
 </head>
 <body>
 
@@ -523,6 +528,10 @@
 <div id="appContainer">
 
     <!-- Hero Clock Card -->
+    <div class="quick-bar" data-noi18n>
+            <button type="button" onclick="KTheme.toggle()" aria-label="Thème" title="Thème"><i data-theme-icon class="fas fa-moon"></i></button>
+            <button type="button" onclick="KI18n.toggle()" aria-label="Langue" title="Langue" id="langBtn">FR</button>
+        </div>
     <div class="hero-card">
         <div class="hero-top">
             <div class="greeting-block">
@@ -644,6 +653,10 @@
             <span>تواصل مع المطور</span>
         </a>
     </div>
+
+    <!-- المراكز والمدارس -->
+    <div id="centerSec" style="margin-top:6px"></div>
+
 
     <!-- Note -->
     <div class="note-card" onclick="editQuickNote()">
@@ -1069,7 +1082,19 @@
             document.getElementById("stRenewText").innerHTML = (end ? end + " تلميذ انتهت دورتهم" : "") + (end && last ? " · " : "") + (last ? last + " في حصتهم الأخيرة" : "") + "<small>اضغط لتذكير أولياء الأمور بالتجديد</small>";
         }
     } catch(e) {}
+    // 5) المراكز والمدارس (اشتراك خاص)
+    try {
+        const plan = await KLicense.getPlan();
+        const T = [["teachers.html","fa-chalkboard-teacher","item-violet","المعلمون والرواتب"],["rooms.html","fa-door-open","item-teal","القاعات والجدول"],["director.html","fa-chart-line","item-purple","لوحة المدير"],["parents.html","fa-users","item-pink","أولياء الأمور"]];
+        const on = plan === "center";
+        document.getElementById("centerSec").innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin:6px 4px 10px;font-weight:900"><i class="fas fa-building" style="color:#2563eb"></i> المراكز والمدارس' + (on ? "" : ' <span style="font-size:.7rem;background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:99px;font-weight:800">اشتراك خاص</span>') + '</div><div class="grid">' +
+            T.map(t => `<a href="${on ? t[0] : "javascript:centerLocked()"}" class="grid-item ${t[2]}" style="${on ? "" : "opacity:.6"}"><div class="icon-wrap"><i class="fas ${on ? t[1] : "fa-lock"}"></i></div><span>${t[3]}</span></a>`).join("") + '</div>';
+        if (new URLSearchParams(location.search).get("locked") === "center") { history.replaceState(null, "", "home.html"); if (!on) centerLocked(); }
+    } catch(e) {}
 })();
+function centerLocked() {
+    if (confirm("ميزات المراكز والمدارس (المعلمون والرواتب، القاعات والجدول، لوحة المدير، أولياء الأمور) متاحة باشتراك خاص بالمراكز.\nهل تريد التواصل مع المطور للحصول عليه؟")) window.open("https://www.facebook.com/profile.php?id=61594390691119", "_blank");
+}
 // 4) تثبيت التطبيق
 document.addEventListener("kanashi-installable", () => { document.getElementById("stInstall").style.display = "flex"; });
 document.addEventListener("kanashi-installed",  () => { document.getElementById("stInstall").style.display = "none"; });

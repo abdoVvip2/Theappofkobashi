@@ -50,15 +50,19 @@
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     });
     const names = ["أحمد بن علي","سارة مرابط","يوسف حداد","ليلى قاسمي","إسلام بوعلام","مريم شريف","ياسين عمراني","نور الهدى بلقاسم","رفيق بن عيسى","آية زروقي","عبد الرحمن سعدي","هاجر منصوري","وليد بوقرة","إيمان لعرابي"];
+    const S = (day, t, e) => ({ day, time: t, endTime: e });
     const groups = [
-      { id: 1, name: "الأولى ثانوي — فوج أ", price: 2000, sessionsCount: 4, schedule: [{ day: "الأحد", time: "16:00", endTime: "17:30" }, { day: "الأربعاء", time: "16:00", endTime: "17:30" }] },
-      { id: 2, name: "الثانية ثانوي — علوم", price: 2500, sessionsCount: 4, schedule: [{ day: "الاثنين", time: "15:00", endTime: "16:30" }] },
-      { id: 3, name: "الثالثة ثانوي — بكالوريا", price: 3000, sessionsCount: 4, schedule: [{ day: "الخميس", time: "17:00", endTime: "19:00" }] }
+      { id: 1, name: "الأولى ثانوي — فوج أ", price: 2000, sessionsCount: 4, schedule: [S("الأحد", "16:00", "17:30"), S("الأربعاء", "16:00", "17:30")] },
+      { id: 2, name: "الثانية ثانوي — علوم", price: 2500, sessionsCount: 4, schedule: [S("الاثنين", "15:00", "16:30"), S("الخميس", "15:00", "16:30")] },
+      { id: 3, name: "الثالثة ثانوي — بكالوريا", price: 3000, sessionsCount: 4, schedule: [S("الخميس", "17:00", "19:00")] },
+      { id: 4, name: "الرابعة متوسط — فوج ب", price: 1800, sessionsCount: 4, schedule: [S("الأحد", "17:00", "18:30")] },
+      { id: 5, name: "اللغة الفرنسية — مستوى 2", price: 2200, sessionsCount: 4, schedule: [S("الثلاثاء", "16:00", "17:30"), S("السبت", "10:00", "11:30")] },
+      { id: 6, name: "الفيزياء — بكالوريا", price: 2800, sessionsCount: 4, schedule: [S("الاثنين", "17:00", "18:30"), S("الأربعاء", "18:00", "19:30")] }
     ];
     const now = Date.now(), DAY = 86400000;
     const dstr = k => { const d = new Date(now - k * DAY); return d.getDate() + "/" + (d.getMonth() + 1); };
     const students = names.map((name, i) => {
-      const g = groups[i % 3], n = g.sessionsCount, price = g.price, kind = i % 5;
+      const g = groups[i % 6], n = g.sessionsCount, price = g.price, kind = i % 5;
       // 0: انتهت الدورة نقدًا | 1: دين حصتان | 2: حصة أخيرة نقدًا | 3: دين 3 حصص | 4: بداية دورة نقدًا
       const filled = [4, 2, 3, 3, 1][kind], cash = [true, false, true, false, true][kind];
       const attendance = Array(n).fill(""), dates = Array(n).fill("");
@@ -82,6 +86,48 @@
     tx.objectStore("expenses").put({ id: now - 2, name: "أوراق وطباعة", amount: 3500 });
     await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
     db.close();
+    await seedCenter(groups, students);
+  }
+
+  async function seedCenter(groups, students) {
+    await new Promise(r => { const d = indexedDB.deleteDatabase("kanashi_center_demo"); d.onsuccess = d.onerror = d.onblocked = () => r(); });
+    const c = await new Promise((res, rej) => {
+      const r = indexedDB.open("kanashi_center_demo", 1);
+      r.onupgradeneeded = () => { for (const n of ["teachers", "rooms", "assign", "parents", "payouts"]) r.result.createObjectStore(n, { keyPath: n === "assign" ? "group" : "id" }); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    const T = [
+      { id: 11, name: "أ. ياسين مرابط", subject: "رياضيات", phone: "0550112233", payType: "percent", rate: 40 },
+      { id: 12, name: "أ. سميرة بن عمر", subject: "فيزياء", phone: "0661223344", payType: "session", rate: 1200 },
+      { id: 13, name: "أ. كمال حداد", subject: "علوم طبيعية", phone: "0770334455", payType: "monthly", rate: 12000 },
+      { id: 14, name: "أ. نادية قاسمي", subject: "لغة فرنسية", phone: "0555445566", payType: "session", rate: 1000 }
+    ];
+    const R = [{ id: 21, name: "القاعة 1", capacity: 20 }, { id: 22, name: "القاعة 2", capacity: 12 }, { id: 23, name: "القاعة الكبرى", capacity: 30 }];
+    const A = [
+      { group: groups[0].name, teacherId: 11, roomId: 21 }, { group: groups[1].name, teacherId: 13, roomId: 22 },
+      { group: groups[2].name, teacherId: 11, roomId: 23 }, { group: groups[3].name, teacherId: 14, roomId: 21 },
+      { group: groups[4].name, teacherId: 14, roomId: 22 }, { group: groups[5].name, teacherId: 12, roomId: 23 }
+    ];
+    // تعارض مقصود للعرض: فوجا الأحد 16:00 و17:00 في القاعة 1 (الأول 16:00–17:30 والرابع 17:00–18:30)
+    const P = [
+      { id: 31, name: "السيد عبد الحميد بن علي", phone: "0550998877", studentIds: [students[0].id, students[6].id] },
+      { id: 32, name: "السيدة فتيحة شريف", phone: "0661887766", studentIds: [students[5].id, students[11].id] },
+      { id: 33, name: "السيد رشيد حداد", phone: "0770776655", studentIds: [students[2].id] }
+    ];
+    const now = new Date(), ym = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1), pym = prev.getFullYear() + "-" + String(prev.getMonth() + 1).padStart(2, "0");
+    const PY = [{ id: 41, teacherId: 13, month: ym, amount: 15000, note: "دفعة أولى", ts: Date.now() - 86400000 }, { id: 42, teacherId: 13, month: pym, amount: 30000, note: "", ts: Date.now() - 32 * 86400000 }, { id: 43, teacherId: 11, month: pym, amount: 22000, note: "", ts: Date.now() - 31 * 86400000 }];
+    const tx = c.transaction(["teachers", "rooms", "assign", "parents", "payouts"], "readwrite");
+    T.forEach(x => tx.objectStore("teachers").put(x)); R.forEach(x => tx.objectStore("rooms").put(x));
+    A.forEach(x => tx.objectStore("assign").put(x)); P.forEach(x => tx.objectStore("parents").put(x)); PY.forEach(x => tx.objectStore("payouts").put(x));
+    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    c.close();
+    // إيصالات تجريبية: هذا الشهر والشهر السابق (لتعمل لوحة المدير والنسب)
+    const rc = [], seq = 0; let n = 0;
+    students.forEach((s, i) => { const g = groups.find(x => x.name === s.group); if (!g) return;
+      rc.push({ no: ++n, ts: Date.now() - (i % 9) * 86400000, studentId: s.id, name: s.name, group: s.group, amount: s.paymentMode === "debt" ? Math.round(g.price / 2) : g.price, kind: "cycle", remainingDebt: 0 });
+      if (i < 7) rc.push({ no: ++n, ts: Date.now() - (33 + i) * 86400000, studentId: s.id, name: s.name, group: s.group, amount: g.price, kind: "cycle", remainingDebt: 0 }); });
+    try { localStorage.setItem("kanashi_receipts_demo", JSON.stringify(rc)); localStorage.setItem("kanashi_receipt_seq_demo", String(n)); } catch (e) {}
   }
 
   window.KDemo = {
@@ -94,6 +140,7 @@
     async disable() {
       if (!confirm("الخروج من الوضع التجريبي وحذف بياناته الوهمية؟ بياناتك الحقيقية آمنة.")) return;
       try { localStorage.removeItem(FLAG); localStorage.removeItem("kanashi_receipts_demo"); localStorage.removeItem("kanashi_receipt_seq_demo"); } catch (e) {}
+      await new Promise(r => { const d = indexedDB.deleteDatabase("kanashi_center_demo"); d.onsuccess = d.onerror = d.onblocked = () => r(); });
       await new Promise(r => { const d = indexedDB.deleteDatabase(DEMO_DB); d.onsuccess = d.onerror = d.onblocked = () => r(); });
       location.href = "home.html";
     }

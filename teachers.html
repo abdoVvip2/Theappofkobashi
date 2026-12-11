@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<script src="theme.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2563eb">
+<title>المعلمون والرواتب — كناشي</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="center.css">
+</head>
+<body>
+<div class="c-head"><a class="c-back" href="home.html" aria-label="رجوع">&#8250;</a><h1>المعلمون والرواتب</h1></div>
+
+<div class="c-card c-row">
+  <span class="c-mut">الشهر</span>
+  <input type="month" id="month" class="c-in" style="flex:1">
+</div>
+
+<div class="c-kpis" id="kpis"></div>
+<div id="list"></div>
+<button class="c-fab" onclick="openTeacher()" aria-label="إضافة معلم">+</button>
+
+<!-- معلم -->
+<div class="c-modal" id="mT"><div class="c-sheet">
+  <h3 id="tTitle">معلم جديد</h3>
+  <input type="hidden" id="tId">
+  <label class="c-lab">الاسم</label><input id="tName" class="c-in" placeholder="اسم المعلم">
+  <label class="c-lab">المادة</label><input id="tSubj" class="c-in" placeholder="مثال: رياضيات">
+  <label class="c-lab">الهاتف</label><input id="tPhone" class="c-in" inputmode="tel" placeholder="0555 00 00 00">
+  <label class="c-lab">طريقة احتساب الراتب</label>
+  <select id="tType" class="c-sel" onchange="typeHint()">
+    <option value="session">مبلغ ثابت عن كل حصة</option>
+    <option value="percent">نسبة من مدفوعات تلاميذ أفواجه</option>
+    <option value="monthly">راتب شهري ثابت</option>
+  </select>
+  <label class="c-lab" id="tRateLab">المبلغ عن كل حصة (دج)</label><input id="tRate" class="c-in" type="number" inputmode="decimal" min="0">
+  <div class="c-mut" id="tHint" style="margin-top:6px;line-height:1.7"></div>
+  <div class="c-row" style="margin-top:16px">
+    <button class="c-btn c-sp" onclick="saveTeacher()">حفظ</button>
+    <button class="c-btn sec" onclick="closeM('mT')">إلغاء</button>
+    <button class="c-btn red" id="tDel" onclick="delTeacher()">حذف</button>
+  </div>
+</div></div>
+
+<!-- دفع راتب -->
+<div class="c-modal" id="mP"><div class="c-sheet">
+  <h3 id="pTitle">دفع راتب</h3>
+  <input type="hidden" id="pTid">
+  <div class="c-mut" id="pInfo"></div>
+  <label class="c-lab">المبلغ (دج)</label><input id="pAmt" class="c-in" type="number" inputmode="decimal" min="0">
+  <label class="c-lab">ملاحظة (اختياري)</label><input id="pNote" class="c-in" placeholder="دفعة أولى، سلفة...">
+  <div class="c-row" style="margin-top:16px"><button class="c-btn grn c-sp" onclick="savePayout()">تسجيل الدفع</button><button class="c-btn sec" onclick="closeM('mP')">إلغاء</button></div>
+  <div id="pHist" style="margin-top:14px"></div>
+</div></div>
+
+<script src="license.js"></script>
+<script src="center.js"></script>
+<script src="receipts.js"></script>
+<script src="pwa.js" defer></script>
+<script>
+const $ = id => document.getElementById(id);
+const C = KCenter;
+const TYPES = { session: "عن كل حصة", percent: "نسبة من المدفوعات", monthly: "راتب شهري" };
+let ctx = null;
+
+async function load() {
+  const [teachers, assign, payouts, students, groups] = await Promise.all([C.all("teachers"), C.all("assign"), C.all("payouts"), C.mainAll("students"), C.mainAll("groups")]);
+  ctx = { teachers, assign, payouts, students, groups, receipts: KReceipts.list() };
+  render();
+}
+function render() {
+  const ym = $("month").value || C.ymNow();
+  let tb = 0, tp = 0;
+  const rows = ctx.teachers.map(t => ({ t, d: C.dues(t, ym, ctx) }));
+  rows.forEach(r => { tb += r.d.base; tp += r.d.paid; });
+  $("kpis").innerHTML = `
+    <div class="c-kpi"><small>إجمالي المستحقات</small><b>${C.money(tb)} دج</b></div>
+    <div class="c-kpi"><small>المدفوع</small><b class="up">${C.money(tp)} دج</b></div>
+    <div class="c-kpi" style="grid-column:1/-1"><small>المتبقي للدفع</small><b class="${tb - tp > 0 ? "down" : "up"}">${C.money(tb - tp)} دج</b></div>`;
+  if (!rows.length) { $("list").innerHTML = '<div class="c-empty">لا يوجد معلمون بعد.<br>اضغط + لإضافة أول معلم.</div>'; return; }
+  $("list").innerHTML = rows.map(({ t, d }) => {
+    const detail = t.payType === "session" ? `${d.sessions} حصة × ${C.money(t.rate)} دج`
+      : t.payType === "percent" ? `${C.money(d.income)} دج مدفوعات × ${t.rate}%` : "راتب شهري ثابت";
+    return `<div class="c-card">
+      <div class="c-row"><div class="c-sp"><b style="font-size:1.05rem">${C.esc(t.name)}</b><div class="c-mut">${C.esc(t.subject || "")}${t.phone ? " · " + C.esc(t.phone) : ""}</div></div>
+        <span class="c-chip v">${TYPES[t.payType] || ""}</span></div>
+      <div class="c-mut" style="margin:8px 0">الأفواج: ${d.groups.length ? d.groups.map(g => `<span class="c-chip">${C.esc(g)}</span>`).join(" ") : "لم تُسنَد له أفواج (من صفحة القاعات والجدول)"}</div>
+      <div class="c-row" style="justify-content:space-between"><span class="c-mut">${detail}</span><b>${C.money(d.base)} دج</b></div>
+      <div class="c-row" style="justify-content:space-between;margin-top:4px"><span class="c-mut">المدفوع</span><b class="up">${C.money(d.paid)} دج</b></div>
+      <div class="c-row" style="justify-content:space-between;margin-top:4px"><span class="c-mut">المتبقي</span><b class="${d.left > 0 ? "down" : "up"}">${C.money(d.left)} دج</b></div>
+      <div class="c-row" style="margin-top:12px">
+        <button class="c-btn grn sm c-sp" onclick="openPay(${t.id})">دفع راتب</button>
+        <button class="c-btn sec sm" onclick="openTeacher(${t.id})">تعديل</button>
+        ${t.phone ? `<a class="c-btn wa sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum(t.phone)}">واتساب</a>` : ""}
+      </div></div>`;
+  }).join("");
+}
+function closeM(id) { $(id).classList.remove("on"); }
+function typeHint() {
+  const t = $("tType").value;
+  $("tRateLab").textContent = t === "percent" ? "النسبة المئوية (%)" : t === "monthly" ? "الراتب الشهري (دج)" : "المبلغ عن كل حصة (دج)";
+  $("tHint").textContent = t === "session" ? "يُحسب من عدد الحصص التي سُجّل فيها حضور لأفواجه في الشهر المختار."
+    : t === "percent" ? "تُحسب النسبة من الإيصالات المسجّلة لأفواجه في الشهر المختار." : "مبلغ ثابت كل شهر مهما كان عدد الحصص.";
+}
+function openTeacher(id) {
+  const t = id ? ctx.teachers.find(x => x.id === id) : null;
+  $("tTitle").textContent = t ? "تعديل معلم" : "معلم جديد";
+  $("tId").value = t ? t.id : ""; $("tName").value = t ? t.name : ""; $("tSubj").value = t ? (t.subject || "") : "";
+  $("tPhone").value = t ? (t.phone || "") : ""; $("tType").value = t ? t.payType : "session"; $("tRate").value = t ? t.rate : "";
+  $("tDel").style.display = t ? "" : "none"; typeHint(); $("mT").classList.add("on");
+}
+async function saveTeacher() {
+  const name = $("tName").value.trim(); if (!name) return C.toast("أدخل اسم المعلم");
+  const rate = Number($("tRate").value); if (!(rate >= 0) || $("tRate").value === "") return C.toast("أدخل قيمة الراتب");
+  if ($("tType").value === "percent" && rate > 100) return C.toast("النسبة لا تتجاوز 100%");
+  const id = Number($("tId").value) || C.uid();
+  await C.put("teachers", { id, name, subject: $("tSubj").value.trim(), phone: $("tPhone").value.trim(), payType: $("tType").value, rate });
+  closeM("mT"); await load(); C.toast("تم الحفظ");
+}
+async function delTeacher() {
+  const id = Number($("tId").value); if (!id) return;
+  if (!confirm("حذف هذا المعلم وسجل رواتبه وإلغاء إسناد أفواجه؟")) return;
+  await C.del("teachers", id);
+  for (const p of ctx.payouts.filter(p => p.teacherId === id)) await C.del("payouts", p.id);
+  for (const a of ctx.assign.filter(a => a.teacherId === id)) { a.teacherId = null; await C.put("assign", a); }
+  closeM("mT"); await load();
+}
+function openPay(id) {
+  const t = ctx.teachers.find(x => x.id === id), ym = $("month").value || C.ymNow(), d = C.dues(t, ym, ctx);
+  $("pTid").value = id; $("pTitle").textContent = "دفع راتب — " + t.name;
+  $("pInfo").textContent = `${C.ymLabel(ym)} · المستحق ${C.money(d.base)} دج · المدفوع ${C.money(d.paid)} دج`;
+  $("pAmt").value = d.left > 0 ? d.left : ""; $("pNote").value = "";
+  const hist = ctx.payouts.filter(p => p.teacherId === id && p.month === ym).sort((a, b) => b.ts - a.ts);
+  $("pHist").innerHTML = hist.length ? '<div class="c-mut" style="margin-bottom:6px;font-weight:800">دفعات هذا الشهر</div>' + hist.map(p =>
+    `<div class="c-row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span>${new Date(p.ts).toLocaleDateString("ar-DZ")}${p.note ? " · " + C.esc(p.note) : ""}</span><span><b>${C.money(p.amount)} دج</b> <button class="c-btn red sm" onclick="delPayout(${p.id})">حذف</button></span></div>`).join("") : "";
+  $("mP").classList.add("on");
+}
+async function savePayout() {
+  const amount = Number($("pAmt").value); if (!(amount > 0)) return C.toast("أدخل مبلغًا صحيحًا");
+  await C.put("payouts", { id: C.uid(), teacherId: Number($("pTid").value), month: $("month").value || C.ymNow(), amount, note: $("pNote").value.trim(), ts: Date.now() });
+  closeM("mP"); await load(); C.toast("تم تسجيل الدفع");
+}
+async function delPayout(id) {
+  if (!confirm("حذف هذه الدفعة؟")) return;
+  await C.del("payouts", id); closeM("mP"); await load();
+}
+$("month").value = C.ymNow(); $("month").addEventListener("change", render);
+C.guard().then(ok => { if (ok) load(); });
+</script>
+</body>
+</html>

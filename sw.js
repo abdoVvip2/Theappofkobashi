@@ -1,7 +1,7 @@
 /* Service Worker — يتيح عمل كناشي دون إنترنت */
-const CACHE = 'kanashi-v6';
+const CACHE = 'kanashi-v8';
 const LOCAL = ['./', 'index.html', 'home.html', 'students.html', 'groups.html', 'subs.html', 'analytics.html',
-  'jd.html', 'pdf.html', 'backup.html', 'cards.html', 'receipt.html', 'renewals.html', 'receipts.js', 'scan.html', 'qr.js', 'license.js', 'pwa.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+  'jd.html', 'pdf.html', 'backup.html', 'cards.html', 'teachers.html', 'rooms.html', 'director.html', 'parents.html', 'center.js', 'center.css', 'theme.js', 'i18n.js', 'i18n-fr.js', 'receipt.html', 'renewals.html', 'receipts.js', 'scan.html', 'qr.js', 'license.js', 'pwa.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'www.gstatic.com'];
 
 self.addEventListener('install', e => {

@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="theme.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق كناشي</title>
@@ -523,7 +525,7 @@
             try { await f.m.remove(f.m.ref(f.db, 'licenses/' + code)); } catch (e) {}   // لا يُحذف أبدًا كود مدى الحياة
             return { status: 'invalid' };
         }
-        return { status: 'valid', expiresAt: exp };
+        return { status: 'valid', expiresAt: exp, plan: KLicense.recordPlan(d) };
     }
 
     async function checkTrialOnServer() {
@@ -564,9 +566,9 @@
     function scheduleRedirect() { clearTimeout(redirectTimer); redirectTimer = setTimeout(goHome, 3000); }
 
     /* ========== حفظ/تحديث سجل الاشتراك ========== */
-    async function saveLicense(code, expiresAt) {
+    async function saveLicense(code, expiresAt, plan) {
         const now = Date.now();
-        await KLicense.set("license", { code, expiresAt, verifiedAt: now, lastSeen: now });
+        await KLicense.set("license", { code, expiresAt, plan: plan || "teacher", verifiedAt: now, lastSeen: now });
         try { localStorage.setItem("kanashi_code", code); } catch (e) {}   // توافق مع النسخ السابقة
     }
     async function touchLastSeen(rec) {
@@ -585,7 +587,7 @@
                 $("mainContent").style.display = "none"; $("loading").style.display = "block";
                 try {
                     const r = await fetchLicense(legacy);
-                    if (r.status === 'valid') { await saveLicense(legacy, r.expiresAt); rec = await KLicense.get("license"); }
+                    if (r.status === 'valid') { await saveLicense(legacy, r.expiresAt, r.plan); rec = await KLicense.get("license"); }
                     else { try { localStorage.removeItem("kanashi_code"); } catch (e) {} return showLogin('<i class="fas fa-times-circle"></i> انتهت صلاحية الكود المحفوظ. أدخل كودًا جديدًا.'); }
                 } catch (e) { return showLogin('<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بالخادم. حاول مجددًا.'); }
             }
@@ -630,7 +632,7 @@
                         await KLicense.del("license"); try { localStorage.removeItem("kanashi_code"); } catch (e) {}
                         return showLogin('<i class="fas fa-times-circle"></i> تم إلغاء هذا الاشتراك أو انتهت صلاحيته. أدخل كودًا جديدًا.');
                     }
-                    rec.expiresAt = r.expiresAt; rec.verifiedAt = Date.now(); synced = true;   // يشمل التجديد
+                    rec.expiresAt = r.expiresAt; rec.plan = r.plan; rec.verifiedAt = Date.now(); synced = true;   // يشمل التجديد
                     await KLicense.set("license", rec);
                 } catch (e) { /* لا اتصال فعلي: نتابع بالبيانات المحلية */ }
             }
@@ -647,7 +649,7 @@
         $("mainContent").style.display = "none"; $("loading").style.display = "block";
         try {
             const r = await fetchLicense(rec.code);
-            if (r.status === 'valid') { rec.expiresAt = r.expiresAt; rec.verifiedAt = Date.now(); rec.lastSeen = Date.now(); await KLicense.set("license", rec); return enterWithRecord(rec); }
+            if (r.status === 'valid') { rec.expiresAt = r.expiresAt; rec.plan = r.plan; rec.verifiedAt = Date.now(); rec.lastSeen = Date.now(); await KLicense.set("license", rec); return enterWithRecord(rec); }
             await KLicense.del("license"); try { localStorage.removeItem("kanashi_code"); } catch (e) {}
             showLogin('<i class="fas fa-times-circle"></i> انتهى اشتراكك. تواصل مع المطور للتجديد.');
         } catch (e) {
@@ -676,7 +678,7 @@
         try {
             const r = await fetchLicense(code);
             if (r.status === 'valid') {
-                await saveLicense(code, r.expiresAt);
+                await saveLicense(code, r.expiresAt, r.plan);
                 const rec = await KLicense.get("license");
                 showSuccess({ title: "تم التحقق بنجاح!", sub: "جارٍ تحويلك إلى التطبيق...", remainingText: KLicense.fmtRemaining(r.expiresAt - Date.now()), synced: true });
                 scheduleRedirect();

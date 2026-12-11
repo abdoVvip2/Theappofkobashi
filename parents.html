@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<script src="theme.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2563eb">
+<title>أولياء الأمور — كناشي</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="center.css">
+</head>
+<body>
+<div class="c-head"><a class="c-back" href="home.html" aria-label="رجوع">&#8250;</a><h1>أولياء الأمور</h1></div>
+<input id="q" class="c-in" placeholder="ابحث عن ولي أمر أو تلميذ..." style="margin-bottom:12px" oninput="render()">
+<div id="hint"></div>
+<div id="list"></div>
+<button class="c-fab" onclick="openParent()" aria-label="إضافة ولي أمر">+</button>
+
+<div class="c-modal" id="mP"><div class="c-sheet">
+  <h3 id="pTitle">ولي أمر جديد</h3><input type="hidden" id="pId">
+  <label class="c-lab">الاسم</label><input id="pName" class="c-in" placeholder="اسم ولي الأمر">
+  <label class="c-lab">الهاتف (واتساب)</label><input id="pPhone" class="c-in" inputmode="tel" placeholder="0555 00 00 00">
+  <label class="c-lab">الأبناء</label>
+  <input id="sq" class="c-in" placeholder="ابحث عن تلميذ..." oninput="drawKids()" style="margin-bottom:8px">
+  <div id="kids" style="max-height:34vh;overflow:auto;border:1.5px solid var(--line);border-radius:14px"></div>
+  <div class="c-row" style="margin-top:16px"><button class="c-btn c-sp" onclick="saveParent()">حفظ</button><button class="c-btn sec" onclick="closeM('mP')">إلغاء</button><button class="c-btn red" id="pDel" onclick="delParent()">حذف</button></div>
+</div></div>
+
+<div class="c-modal" id="mS"><div class="c-sheet" id="stmt"></div></div>
+
+<script src="license.js"></script>
+<script src="center.js"></script>
+<script src="receipts.js"></script>
+<script src="pwa.js" defer></script>
+<script>
+const $ = id => document.getElementById(id), C = KCenter;
+let parents = [], students = [], sel = new Set();
+async function load() { [parents, students] = await Promise.all([C.all("parents"), C.mainAll("students")]); render(); }
+const kidsOf = p => (p.studentIds || []).map(id => students.find(s => s.id === id)).filter(Boolean);
+const sum = (arr, k) => arr.reduce((x, s) => x + (Number(s[k]) || 0), 0);
+function render() {
+  const q = $("q").value.trim();
+  const linked = new Set(parents.flatMap(p => p.studentIds || []));
+  const free = students.filter(s => !linked.has(s.id)).length;
+  $("hint").innerHTML = students.length && free ? `<div class="c-mut" style="margin-bottom:10px">${free} تلميذ غير مرتبط بولي أمر بعد.</div>` : "";
+  const list = parents.filter(p => !q || p.name.includes(q) || (p.phone || "").includes(q) || kidsOf(p).some(s => s.name.includes(q)));
+  if (!list.length) { $("list").innerHTML = `<div class="c-empty">${parents.length ? "لا توجد نتائج." : "لا توجد حسابات أولياء أمور.<br>اضغط + لإنشاء أول حساب وربط أبنائه."}</div>`; return; }
+  $("list").innerHTML = list.map(p => { const k = kidsOf(p), debt = sum(k, "debt"), paid = sum(k, "paid");
+    return `<div class="c-card"><div class="c-row"><div class="c-sp"><b style="font-size:1.05rem">${C.esc(p.name)}</b><div class="c-mut">${C.esc(p.phone || "بدون هاتف")}</div></div>
+      <span class="c-chip ${debt > 0 ? "r" : "g"}">${debt > 0 ? "عليه " + C.money(debt) + " دج" : "لا دين"}</span></div>
+      <div style="margin:10px 0">${k.length ? k.map(s => `<span class="c-chip" style="margin:0 0 4px 4px">${C.esc(s.name)}</span>`).join("") : '<span class="c-mut">لم يُربط أبناء بعد</span>'}</div>
+      <div class="c-row" style="justify-content:space-between"><span class="c-mut">إجمالي المدفوع</span><b class="up">${C.money(paid)} دج</b></div>
+      <div class="c-row" style="margin-top:12px"><button class="c-btn sm c-sp" onclick="openStmt(${p.id})">كشف الحساب</button><button class="c-btn sec sm" onclick="openParent(${p.id})">تعديل</button></div></div>`; }).join("");
+}
+function closeM(id) { $(id).classList.remove("on"); }
+function openParent(id) {
+  const p = id ? parents.find(x => x.id === id) : null;
+  $("pTitle").textContent = p ? "تعديل ولي أمر" : "ولي أمر جديد"; $("pId").value = p ? p.id : ""; $("pName").value = p ? p.name : ""; $("pPhone").value = p ? (p.phone || "") : "";
+  sel = new Set(p ? p.studentIds || [] : []); $("sq").value = ""; $("pDel").style.display = p ? "" : "none"; drawKids(); $("mP").classList.add("on");
+}
+function drawKids() {
+  const q = $("sq").value.trim(), me = Number($("pId").value) || 0;
+  const taken = new Set(parents.filter(p => p.id !== me).flatMap(p => p.studentIds || []));
+  const list = students.filter(s => (!q || s.name.includes(q)) && !taken.has(s.id)).sort((a, b) => (sel.has(b.id) - sel.has(a.id)) || a.name.localeCompare(b.name, "ar"));
+  $("kids").innerHTML = list.length ? list.map(s => `<label style="display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" ${sel.has(s.id) ? "checked" : ""} onchange="tgl(${s.id},this.checked)" style="width:20px;height:20px"><span class="c-sp"><b>${C.esc(s.name)}</b><div class="c-mut">${C.esc(s.group || "")}</div></span></label>`).join("") : '<div class="c-empty" style="padding:18px">لا يوجد تلاميذ متاحون.</div>';
+}
+function tgl(id, on) { on ? sel.add(id) : sel.delete(id); }
+async function saveParent() {
+  const name = $("pName").value.trim(); if (!name) return C.toast("أدخل اسم ولي الأمر");
+  await C.put("parents", { id: Number($("pId").value) || C.uid(), name, phone: $("pPhone").value.trim(), studentIds: [...sel] });
+  closeM("mP"); await load(); C.toast("تم الحفظ");
+}
+async function delParent() { if (!confirm("حذف حساب ولي الأمر؟ لن يُحذف التلاميذ.")) return; await C.del("parents", Number($("pId").value)); closeM("mP"); await load(); }
+
+function openStmt(id) {
+  const p = parents.find(x => x.id === id), k = kidsOf(p), debt = sum(k, "debt"), paid = sum(k, "paid");
+  const filled = s => (s.attendance || []).filter(v => v && v !== "").length;
+  $("stmt").innerHTML = `<h3>كشف حساب — ${C.esc(p.name)}</h3><div class="c-mut">${new Date().toLocaleDateString("ar-DZ")}</div>
+    <table class="c-t" style="margin:12px 0"><tr><th>التلميذ</th><th>المدفوع</th><th>الدين</th></tr>
+    ${k.map(s => `<tr><td><b>${C.esc(s.name)}</b><div class="c-mut">${C.esc(s.group || "")} · ${filled(s)} حصة</div></td><td>${C.money(s.paid)}</td><td class="${Number(s.debt) > 0 ? "down" : ""}"><b>${C.money(s.debt)}</b></td></tr>`).join("") || '<tr><td colspan="3" class="c-mut">لا أبناء مرتبطون.</td></tr>'}
+    <tr><td><b>المجموع</b></td><td><b>${C.money(paid)}</b></td><td class="${debt > 0 ? "down" : "up"}"><b>${C.money(debt)}</b></td></tr></table>
+    <div class="c-row no-print">
+      ${debt > 0 && p.phone ? `<button class="c-btn wa c-sp" onclick="waRemind(${p.id})">تذكير واتساب</button>` : ""}
+      ${debt > 0 ? `<button class="c-btn grn c-sp" onclick="payAll(${p.id})">تسوية دين الأسرة (${C.money(debt)} دج)</button>` : ""}
+      <button class="c-btn sec" onclick="window.print()">طباعة</button><button class="c-btn sec" onclick="closeM('mS')">إغلاق</button>
+    </div>`;
+  $("mS").classList.add("on");
+}
+function waRemind(id) {
+  const p = parents.find(x => x.id === id), k = kidsOf(p).filter(s => Number(s.debt) > 0), debt = sum(k, "debt");
+  const user = (localStorage.getItem("kanashi_user_name") || "").trim();
+  const msg = `السلام عليكم ${p.name}،\nتذكير بالمبالغ المتبقية على أبنائكم:\n` + k.map(s => `• ${s.name}: ${C.money(s.debt)} دج`).join("\n") + `\nالمجموع: ${C.money(debt)} دج\nشكرًا لتعاونكم${user ? "\n" + user : ""}`;
+  window.open("https://wa.me/" + waNum(p.phone) + "?text=" + encodeURIComponent(msg), "_blank");
+}
+async function payAll(id) {
+  const p = parents.find(x => x.id === id), k = kidsOf(p).filter(s => Number(s.debt) > 0), total = sum(k, "debt");
+  if (!k.length || !confirm(`تسجيل دفع ${C.money(total)} دج وتصفير ديون ${k.length} من أبناء ${p.name}؟`)) return;
+  for (const s of k) { s.paid = (Number(s.paid) || 0) + Number(s.debt); s.debt = 0; s.paymentMode = "cash"; await C.mainPut("students", s); }
+  const rec = KReceipts.add({ studentId: k[0].id, name: "أسرة " + p.name, group: k.map(s => s.name).join("، "), amount: total, kind: "debt", remainingDebt: 0 });
+  await load(); closeM("mS"); KReceipts.toast(rec);
+}
+C.guard().then(ok => { if (ok) load(); });
+</script>
+</body>
+</html>

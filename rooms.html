@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<script src="theme.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2563eb">
+<title>القاعات والجدول — كناشي</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="center.css">
+</head>
+<body>
+<div class="c-head"><a class="c-back" href="home.html" aria-label="رجوع">&#8250;</a><h1>القاعات والجدول</h1></div>
+<div id="conf"></div>
+<div class="c-tabs" id="tabs">
+  <button data-t="sched" class="on">الجدول</button>
+  <button data-t="assign">التعيين</button>
+  <button data-t="rooms">القاعات</button>
+</div>
+<div id="v-sched">
+  <div class="c-row" style="margin-bottom:12px">
+    <select id="fltKind" class="c-sel" style="flex:1" onchange="fillFlt()"><option value="all">الكل</option><option value="room">حسب القاعة</option><option value="teacher">حسب المعلم</option></select>
+    <select id="fltVal" class="c-sel" style="flex:1;display:none" onchange="renderSched()"></select>
+  </div>
+  <div id="sched"></div>
+</div>
+<div id="v-assign" style="display:none"></div>
+<div id="v-rooms" style="display:none"><div id="roomList"></div></div>
+<button class="c-fab" id="fab" style="display:none" onclick="openRoom()" aria-label="إضافة قاعة">+</button>
+
+<div class="c-modal" id="mR"><div class="c-sheet">
+  <h3 id="rTitle">قاعة جديدة</h3><input type="hidden" id="rId">
+  <label class="c-lab">اسم القاعة</label><input id="rName" class="c-in" placeholder="مثال: القاعة 1">
+  <label class="c-lab">السعة (عدد المقاعد)</label><input id="rCap" class="c-in" type="number" inputmode="numeric" min="1" placeholder="20">
+  <div class="c-row" style="margin-top:16px"><button class="c-btn c-sp" onclick="saveRoom()">حفظ</button><button class="c-btn sec" onclick="closeM('mR')">إلغاء</button><button class="c-btn red" id="rDel" onclick="delRoom()">حذف</button></div>
+</div></div>
+
+<script src="license.js"></script>
+<script src="center.js"></script>
+<script src="pwa.js" defer></script>
+<script>
+const $ = id => document.getElementById(id), C = KCenter;
+let S = { rooms: [], teachers: [], assign: [], groups: [], students: [] };
+let tab = "sched";
+
+async function load() {
+  const [rooms, teachers, assign, groups, students] = await Promise.all([C.all("rooms"), C.all("teachers"), C.all("assign"), C.mainAll("groups"), C.mainAll("students")]);
+  S = { rooms, teachers, assign, groups, students }; renderAll();
+}
+const A = g => S.assign.find(a => a.group === g.name) || {};
+const roomName = id => (S.rooms.find(r => r.id === id) || {}).name || "—";
+const teacherName = id => (S.teachers.find(t => t.id === id) || {}).name || "—";
+function renderAll() { renderConf(); renderSched(); renderAssign(); renderRooms(); fillFlt(true); }
+
+function renderConf() {
+  const cs = C.conflicts(S.groups, S.assign);
+  $("conf").innerHTML = cs.length ? `<div class="c-warn"><b>يوجد ${cs.length} ${cs.length > 2 ? "تعارضات" : "تعارض"} في الجدول:</b><br>` + cs.map(c =>
+    `• ${c.type === "room" ? "القاعة «" + C.esc(roomName(c.id)) + "»" : "المعلم «" + C.esc(teacherName(c.id)) + "»"} مشغول بفوجين يوم ${c.day} (${C.fmtMin(c.from)}–${C.fmtMin(c.to)}): ${C.esc(c.a)} / ${C.esc(c.b)}`).join("<br>") + "</div>"
+    : (S.groups.length ? '<div class="c-ok">لا توجد تعارضات في القاعات أو عند المعلمين.</div>' : "");
+}
+function fillFlt(keep) {
+  const k = $("fltKind").value, v = $("fltVal"), cur = v.value;
+  v.style.display = k === "all" ? "none" : "";
+  v.innerHTML = k === "room" ? S.rooms.map(r => `<option value="${r.id}">${C.esc(r.name)}</option>`).join("") : k === "teacher" ? S.teachers.map(t => `<option value="${t.id}">${C.esc(t.name)}</option>`).join("") : "";
+  if (keep && cur) v.value = cur;
+  if (!keep) renderSched();
+}
+function renderSched() {
+  const k = $("fltKind").value, val = Number($("fltVal").value);
+  const bad = new Set(); C.conflicts(S.groups, S.assign).forEach(c => { bad.add(c.a + "|" + c.day); bad.add(c.b + "|" + c.day); });
+  const items = [];
+  S.groups.forEach(g => { const a = A(g); if (k === "room" && a.roomId !== val) return; if (k === "teacher" && a.teacherId !== val) return;
+    C.slotsOf(g).forEach(s => items.push({ g, a, s })); });
+  if (!items.length) { $("sched").innerHTML = `<div class="c-empty">${S.groups.length ? "لا توجد حصص مطابقة." : "لا توجد أفواج بعد. أنشئ الأفواج من صفحة «الأفواج» ثم عيّن لها قاعات ومعلمين."}</div>`; return; }
+  $("sched").innerHTML = C.DAYS.map(day => {
+    const list = items.filter(i => i.s.day === day).sort((x, y) => x.s.start - y.s.start); if (!list.length) return "";
+    return `<div class="c-day">${day}</div>` + list.map(i => `<div class="c-slot ${bad.has(i.g.name + "|" + day) ? "bad" : ""}">
+      <div class="c-time">${C.fmtMin(i.s.start)}<br>${C.fmtMin(i.s.end)}</div>
+      <div class="c-sp"><b>${C.esc(i.g.name)}</b><div class="c-mut">${C.esc(roomName(i.a.roomId))} · ${C.esc(teacherName(i.a.teacherId))}</div></div>
+      ${bad.has(i.g.name + "|" + day) ? '<span class="c-chip r">تعارض</span>' : ""}</div>`).join("");
+  }).join("");
+}
+function renderAssign() {
+  if (!S.groups.length) { $("v-assign").innerHTML = '<div class="c-empty">لا توجد أفواج بعد.</div>'; return; }
+  const cnt = g => S.students.filter(s => s.group === g.name).length;
+  $("v-assign").innerHTML = S.groups.map(g => {
+    const a = A(g), room = S.rooms.find(r => r.id === a.roomId), n = cnt(g), cap = room ? Number(room.capacity) : 0;
+    const pct = cap ? Math.min(100, Math.round(n * 100 / cap)) : 0;
+    return `<div class="c-card"><b>${C.esc(g.name)}</b>
+      <div class="c-mut" style="margin:4px 0 8px">${C.slotsOf(g).map(s => `${s.day} ${C.fmtMin(s.start)}–${C.fmtMin(s.end)}`).join(" · ")}</div>
+      <label class="c-lab">القاعة</label>
+      <select class="c-sel" data-g="${C.esc(g.name)}" onchange="setAssign(this.dataset.g,'roomId',this.value)"><option value="">— بدون —</option>${S.rooms.map(r => `<option value="${r.id}" ${r.id === a.roomId ? "selected" : ""}>${C.esc(r.name)} (${r.capacity} مقعد)</option>`).join("")}</select>
+      <label class="c-lab">المعلم</label>
+      <select class="c-sel" data-g="${C.esc(g.name)}" onchange="setAssign(this.dataset.g,'teacherId',this.value)"><option value="">— بدون —</option>${S.teachers.map(t => `<option value="${t.id}" ${t.id === a.teacherId ? "selected" : ""}>${C.esc(t.name)}${t.subject ? " — " + C.esc(t.subject) : ""}</option>`).join("")}</select>
+      ${cap ? `<div class="c-row" style="margin-top:10px;justify-content:space-between"><span class="c-mut">الامتلاء</span><b dir="ltr">${n} / ${cap}</b></div><div class="c-bar ${n > cap ? "full" : pct >= 85 ? "mid" : ""}"><i style="width:${pct}%"></i></div>${n > cap ? '<div class="c-mut down" style="margin-top:6px;font-weight:800">عدد التلاميذ يتجاوز سعة القاعة</div>' : ""}` : ""}
+    </div>`;
+  }).join("");
+}
+async function setAssign(group, field, val) {
+  const cur = S.assign.find(a => a.group === group) || { group, roomId: null, teacherId: null };
+  cur[field] = val ? Number(val) : null;
+  await C.put("assign", cur);
+  S.assign = await C.all("assign"); renderAll();
+  const cs = C.conflicts(S.groups, S.assign).filter(c => c.a === group || c.b === group);
+  C.toast(cs.length ? "تنبيه: هذا الإسناد يسبب تعارضًا" : "تم الحفظ");
+}
+function renderRooms() {
+  $("roomList").innerHTML = S.rooms.length ? S.rooms.map(r => {
+    const gs = S.assign.filter(a => a.roomId === r.id).length;
+    return `<div class="c-card c-row"><div class="c-sp"><b>${C.esc(r.name)}</b><div class="c-mut">السعة ${r.capacity} مقعد · ${gs} فوج</div></div><button class="c-btn sec sm" onclick="openRoom(${r.id})">تعديل</button></div>`;
+  }).join("") : '<div class="c-empty">لا توجد قاعات بعد.<br>اضغط + لإضافة أول قاعة.</div>';
+}
+function closeM(id) { $(id).classList.remove("on"); }
+function openRoom(id) {
+  const r = id ? S.rooms.find(x => x.id === id) : null;
+  $("rTitle").textContent = r ? "تعديل قاعة" : "قاعة جديدة"; $("rId").value = r ? r.id : ""; $("rName").value = r ? r.name : ""; $("rCap").value = r ? r.capacity : "";
+  $("rDel").style.display = r ? "" : "none"; $("mR").classList.add("on");
+}
+async function saveRoom() {
+  const name = $("rName").value.trim(), cap = Number($("rCap").value);
+  if (!name) return C.toast("أدخل اسم القاعة"); if (!(cap > 0)) return C.toast("أدخل السعة");
+  await C.put("rooms", { id: Number($("rId").value) || C.uid(), name, capacity: cap }); closeM("mR"); await load(); C.toast("تم الحفظ");
+}
+async function delRoom() {
+  const id = Number($("rId").value); if (!confirm("حذف هذه القاعة؟ ستُزال من الأفواج المسندة إليها.")) return;
+  await C.del("rooms", id); for (const a of S.assign.filter(a => a.roomId === id)) { a.roomId = null; await C.put("assign", a); }
+  closeM("mR"); await load();
+}
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; tab = b.dataset.t;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["sched", "assign", "rooms"].forEach(t => $("v-" + t).style.display = t === tab ? "" : "none");
+  $("fab").style.display = tab === "rooms" ? "" : "none";
+});
+C.guard().then(ok => { if (ok) load(); });
+</script>
+</body>
+</html>

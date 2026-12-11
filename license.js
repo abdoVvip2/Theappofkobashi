@@ -73,6 +73,21 @@
     return normExpiry(d.expiresAt !== undefined ? d.expiresAt : (d.expires !== undefined ? d.expires : d.expiry));
   }
 
+  /* ───── نوع الاشتراك: "center" لكود المراكز والمدارس، وأي شيء آخر = أستاذ (السلوك العادي) ─────
+     في Firebase: licenses/<الكود> = { expiresAt: ..., plan: "center" }  (الحقل plan اختياري) */
+  const CENTER_RE = /center|centre|school|institut|academy|مركز|مدرسة|مؤسسة|معهد|أكاديمية/i;
+  function recordPlan(d) {
+    if (!d || typeof d !== "object") return "teacher";
+    if (d.center === true || d.isCenter === true) return "center";
+    for (const k of ["plan", "tier", "package", "edition", "kind", "type"]) if (typeof d[k] === "string" && CENTER_RE.test(d[k])) return "center";
+    return "teacher";
+  }
+  async function getPlan() {
+    try { if (localStorage.getItem("kanashi_demo") === "1") return "center"; } catch (e) {}
+    const rec = await get("license");
+    return rec && rec.plan === "center" ? "center" : "teacher";
+  }
+
   // نص مقروء للمدة المتبقية
   function fmtRemaining(ms) {
     if (typeof ms !== "number" || isNaN(ms)) return "غير معروفة";
@@ -90,5 +105,5 @@
     return Math.max(1, Math.floor(ms / 60000)) + " دقيقة";
   }
 
-  window.KLicense = { get, set, del, fmtRemaining, norm: normExpiry, recordExpiry, LIFETIME, isLifetime: v => normExpiry(v) >= LIFETIME };
+  window.KLicense = { get, set, del, fmtRemaining, recordPlan, getPlan, norm: normExpiry, recordExpiry, LIFETIME, isLifetime: v => normExpiry(v) >= LIFETIME };
 })();

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<script src="theme.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2563eb">
+<title>لوحة المدير — كناشي</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="center.css">
+</head>
+<body>
+<div class="c-head"><a class="c-back" href="home.html" aria-label="رجوع">&#8250;</a><h1>لوحة المدير</h1></div>
+<div class="c-card c-row no-print"><span class="c-mut">الشهر</span><input type="month" id="month" class="c-in" style="flex:1"></div>
+<div id="out"></div>
+<div class="c-row no-print" style="margin-top:6px">
+  <button class="c-btn c-sp" onclick="exportCsv()">تصدير Excel (CSV)</button>
+  <button class="c-btn sec c-sp" onclick="window.print()">طباعة / حفظ PDF</button>
+</div>
+<script src="license.js"></script>
+<script src="center.js"></script>
+<script src="receipts.js"></script>
+<script src="pwa.js" defer></script>
+<script>
+const $ = id => document.getElementById(id), C = KCenter;
+let R = null;
+const delta = (a, b) => { if (!b) return a ? '<em class="up">جديد</em>' : ""; const p = Math.round((a - b) * 100 / b); return `<em class="${p >= 0 ? "up" : "down"}">${p >= 0 ? "▲" : "▼"} ${Math.abs(p)}% عن الشهر السابق</em>`; };
+
+async function compute(ym) {
+  const [teachers, rooms, assign, payouts, students, groups, expenses] = await Promise.all([C.all("teachers"), C.all("rooms"), C.all("assign"), C.all("payouts"), C.mainAll("students"), C.mainAll("groups"), C.mainAll("expenses")]);
+  const receipts = KReceipts.list(); const ctx = { teachers, assign, payouts, students, groups, receipts };
+  const month = m => {
+    const income = receipts.filter(r => C.ymOfTs(r.ts) === m).reduce((x, r) => x + (Number(r.amount) || 0), 0);
+    const exp = expenses.filter(e => e.id > 1e12 && C.ymOfTs(e.id) === m).reduce((x, e) => x + (Number(e.amount) || 0), 0);
+    const sal = teachers.reduce((x, t) => x + C.dues(t, m, ctx).base, 0);
+    const salPaid = teachers.reduce((x, t) => x + C.dues(t, m, ctx).paid, 0);
+    return { income, exp, sal, salPaid, net: income - exp - sal };
+  };
+  const cur = month(ym), prev = month(C.prevYm(ym));
+  const debts = students.reduce((x, s) => x + (Number(s.debt) || 0), 0);
+  const gstats = groups.map(g => { const a = assign.find(x => x.group === g.name) || {}; const room = rooms.find(r => r.id === a.roomId); const n = students.filter(s => s.group === g.name).length;
+    const t = teachers.find(x => x.id === a.teacherId); const inc = receipts.filter(r => C.ymOfTs(r.ts) === ym && r.group === g.name).reduce((x, r) => x + (Number(r.amount) || 0), 0);
+    return { name: g.name, n, cap: room ? Number(room.capacity) : 0, room: room ? room.name : "—", teacher: t ? t.name : "—", inc }; }).sort((x, y) => y.n - x.n);
+  const tstats = teachers.map(t => ({ t, d: C.dues(t, ym, ctx) }));
+  R = { ym, cur, prev, debts, gstats, tstats, counts: { students: students.length, groups: groups.length, teachers: teachers.length, rooms: rooms.length } };
+}
+function render() {
+  const { ym, cur, prev, debts, gstats, tstats, counts } = R;
+  $("out").innerHTML = `
+  <div class="c-kpis">
+    <div class="c-kpi"><small>الإيرادات</small><b class="up">${C.money(cur.income)} دج</b>${delta(cur.income, prev.income)}</div>
+    <div class="c-kpi"><small>المصاريف</small><b>${C.money(cur.exp)} دج</b>${delta(cur.exp, prev.exp)}</div>
+    <div class="c-kpi"><small>رواتب المعلمين المستحقة</small><b>${C.money(cur.sal)} دج</b><em class="c-mut">المدفوع ${C.money(cur.salPaid)} دج</em></div>
+    <div class="c-kpi"><small>صافي الربح</small><b class="${cur.net >= 0 ? "up" : "down"}">${C.money(cur.net)} دج</b>${delta(cur.net, prev.net)}</div>
+    <div class="c-kpi" style="grid-column:1/-1"><small>ديون التلاميذ غير المحصّلة (إجمالي)</small><b class="${debts > 0 ? "down" : "up"}">${C.money(debts)} دج</b></div>
+  </div>
+  <div class="c-kpis" style="grid-template-columns:repeat(4,1fr)">
+    <div class="c-kpi" style="padding:10px;text-align:center"><small>تلاميذ</small><b>${counts.students}</b></div>
+    <div class="c-kpi" style="padding:10px;text-align:center"><small>أفواج</small><b>${counts.groups}</b></div>
+    <div class="c-kpi" style="padding:10px;text-align:center"><small>معلمون</small><b>${counts.teachers}</b></div>
+    <div class="c-kpi" style="padding:10px;text-align:center"><small>قاعات</small><b>${counts.rooms}</b></div>
+  </div>
+  <div class="c-card"><b>الأفواج حسب عدد التلاميذ — ${C.ymLabel(ym)}</b>
+    ${gstats.length ? '<table class="c-t" style="margin-top:8px"><tr><th>الفوج</th><th>التلاميذ</th><th>الامتلاء</th><th>إيراد الشهر</th></tr>' + gstats.map(g => { const pct = g.cap ? Math.round(g.n * 100 / g.cap) : null;
+      return `<tr><td><b>${C.esc(g.name)}</b><div class="c-mut">${C.esc(g.teacher)} · ${C.esc(g.room)}</div></td><td>${g.n}</td><td>${pct === null ? "—" : `<span class="c-chip ${pct > 100 ? "r" : pct >= 85 ? "o" : "g"}">${pct}%</span>`}</td><td>${C.money(g.inc)}</td></tr>`; }).join("") + "</table>" : '<div class="c-empty">لا توجد أفواج.</div>'}
+  </div>
+  <div class="c-card"><b>رواتب المعلمين — ${C.ymLabel(ym)}</b>
+    ${tstats.length ? '<table class="c-t" style="margin-top:8px"><tr><th>المعلم</th><th>المستحق</th><th>المدفوع</th><th>المتبقي</th></tr>' + tstats.map(({ t, d }) => `<tr><td><b>${C.esc(t.name)}</b></td><td>${C.money(d.base)}</td><td>${C.money(d.paid)}</td><td class="${d.left > 0 ? "down" : "up"}"><b>${C.money(d.left)}</b></td></tr>`).join("") + "</table>" : '<div class="c-empty">لا يوجد معلمون.</div>'}
+  </div>
+  <div class="c-mut" style="line-height:1.8;margin-bottom:12px">ملاحظة: الإيرادات تُحسب من الإيصالات المسجّلة في كناشي خلال الشهر، والمصاريف من صفحة المالية، والرواتب من صفحة المعلمين.</div>`;
+}
+function exportCsv() {
+  const { ym, cur, debts, gstats, tstats } = R;
+  C.csv(`kanashi-director-${ym}.csv`, [["الشهر", C.ymLabel(ym)], ["الإيرادات", cur.income], ["المصاريف", cur.exp], ["الرواتب المستحقة", cur.sal], ["الرواتب المدفوعة", cur.salPaid], ["صافي الربح", cur.net], ["الديون غير المحصلة", debts], [],
+    ["الفوج", "المعلم", "القاعة", "التلاميذ", "السعة", "إيراد الشهر"], ...gstats.map(g => [g.name, g.teacher, g.room, g.n, g.cap, g.inc]), [],
+    ["المعلم", "المستحق", "المدفوع", "المتبقي"], ...tstats.map(({ t, d }) => [t.name, d.base, d.paid, d.left])]);
+}
+async function go() { await compute($("month").value || C.ymNow()); render(); }
+$("month").value = C.ymNow(); $("month").addEventListener("change", go);
+C.guard().then(ok => { if (ok) go(); });
+</script>
+</body>
+</html>
