@@ -322,7 +322,7 @@
                 <div class="student-card ${isD ? 'has-debt' : ''}">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                         <span class="student-name">${s.name}${(()=>{const f=att.filter(v=>v!=="").length;return f>=maxSessions?' <small style="color:#dc2626;font-weight:800">· انتهت الدورة</small>':(f===maxSessions-1&&f>0?' <small style="color:#d97706;font-weight:800">· الحصة الأخيرة</small>':'');})()}</span>
-                        <span class="debt-badge ${isD ? 'unpaid' : 'paid'}">${isD ? debtStr + ' دج' : 'خالص'}</span>
+                        <span class="debt-badge ${isD ? 'unpaid' : 'paid'}">${isD ? debtStr + ' دج' : 'مدفوع'}</span>
                     </div>
                     <div class="attendance-boxes">${boxesHTML}</div>
                     <div class="actions">

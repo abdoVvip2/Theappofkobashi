@@ -225,7 +225,7 @@
                 const debtVal = Number(s.debt || 0);
                 const debtCell = debtVal > 0
                     ? `<td class="debt-bad">${lat(debtVal)} دج</td>`
-                    : `<td class="debt-ok">خالص</td>`;
+                    : `<td class="debt-ok">مدفوع</td>`;
 
                 return `<tr><td>${s.name}</td>${sessionCells}${debtCell}</tr>`;
             }).join('') || `<tr><td colspan="${maxSess + 2}" style="color:var(--slate); padding:18px;">لا تلاميذ في هذا الفوج</td></tr>`;
@@ -274,7 +274,7 @@
         const rows = students.map(s => {
             const r = [s.name];
             for (let i = 0; i < maxSess; i++) r.push(STATUS_AR[s.attendance && s.attendance[i]] || "-");
-            r.push(Number(s.debt) > 0 ? "دين: " + s.debt + " دج" : "خالص");
+            r.push(Number(s.debt) > 0 ? "دين: " + s.debt + " دج" : "مدفوع");
             return r;
         });
         return { head, rows };
