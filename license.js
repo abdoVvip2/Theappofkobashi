@@ -88,6 +88,36 @@
     return rec && rec.plan === "center" ? "center" : "teacher";
   }
 
+
+  /* ───── تحديث نوع الاشتراك من الخادم عند توفر الإنترنت (لا يحذف شيئًا أبدًا) ─────
+     يُستعمل لمّا يغيّر المطور نوع الكود (أستاذ ← مركز) دون أن يعيد المستخدم إدخاله. */
+  async function refreshPlan() {
+    try {
+      if (!navigator.onLine) return null;
+      try { if (localStorage.getItem("kanashi_demo") === "1") return null; } catch (e) {}
+      const rec = await get("license");
+      if (!rec || !rec.code) return null;
+      const FB_VER = "10.7.1";
+      const cfg = { apiKey: "AIzaSyDGRXACLgFqr7iyyO_S_Ae-XBUWLUpx3Ek", authDomain: "tafasilo-af613.firebaseapp.com", projectId: "tafasilo-af613", databaseURL: "https://tafasilo-af613-default-rtdb.firebaseio.com", storageBucket: "tafasilo-af613.firebasestorage.app", messagingSenderId: "161686251966", appId: "1:161686251966:web:2ee3ccb3bc5163bbb171ef" };
+      const work = (async () => {
+        const [appM, dbM] = await Promise.all([import("https://www.gstatic.com/firebasejs/" + FB_VER + "/firebase-app.js"), import("https://www.gstatic.com/firebasejs/" + FB_VER + "/firebase-database.js")]);
+        const app = appM.getApps && appM.getApps().length ? appM.getApp() : appM.initializeApp(cfg);
+        const snap = await dbM.get(dbM.ref(dbM.getDatabase(app), "licenses/" + rec.code));
+        return snap.exists() ? snap.val() : null;
+      })();
+      const d = await Promise.race([work, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]);
+      if (!d) return null;                      // الكود غير موجود أو محذوف: لا نغيّر شيئًا هنا
+      const plan = recordPlan(d), exp = recordExpiry(d);
+      const changed = rec.plan !== plan;
+      if (changed || (exp > Date.now() && exp !== rec.expiresAt)) {
+        rec.plan = plan;
+        if (exp > Date.now()) rec.expiresAt = exp;
+        await set("license", rec);
+      }
+      return { plan, changed, expiresAt: rec.expiresAt };
+    } catch (e) { return null; }
+  }
+
   // نص مقروء للمدة المتبقية
   function fmtRemaining(ms) {
     if (typeof ms !== "number" || isNaN(ms)) return "غير معروفة";
@@ -105,5 +135,5 @@
     return Math.max(1, Math.floor(ms / 60000)) + " دقيقة";
   }
 
-  window.KLicense = { get, set, del, fmtRemaining, recordPlan, getPlan, norm: normExpiry, recordExpiry, LIFETIME, isLifetime: v => normExpiry(v) >= LIFETIME };
+  window.KLicense = { get, set, del, fmtRemaining, recordPlan, getPlan, refreshPlan, norm: normExpiry, recordExpiry, LIFETIME, isLifetime: v => normExpiry(v) >= LIFETIME };
 })();

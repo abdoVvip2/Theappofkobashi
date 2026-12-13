@@ -82,8 +82,8 @@
     const tx = db.transaction(["students", "groups", "expenses"], "readwrite");
     groups.forEach(g => tx.objectStore("groups").put(g));
     students.forEach(s => tx.objectStore("students").put(s));
-    tx.objectStore("expenses").put({ id: now - 1, name: "إيجار القاعة", amount: 12000 });
-    tx.objectStore("expenses").put({ id: now - 2, name: "أوراق وطباعة", amount: 3500 });
+    tx.objectStore("expenses").put({ id: now - 1, name: "إيجار القاعة", amount: 6000 });
+    tx.objectStore("expenses").put({ id: now - 2, name: "أوراق وطباعة", amount: 1500 });
     await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
     db.close();
     await seedCenter(groups, students);
@@ -97,10 +97,10 @@
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     });
     const T = [
-      { id: 11, name: "أ. ياسين مرابط", subject: "رياضيات", phone: "0550112233", payType: "percent", rate: 40 },
-      { id: 12, name: "أ. سميرة بن عمر", subject: "فيزياء", phone: "0661223344", payType: "session", rate: 1200 },
-      { id: 13, name: "أ. كمال حداد", subject: "علوم طبيعية", phone: "0770334455", payType: "monthly", rate: 12000 },
-      { id: 14, name: "أ. نادية قاسمي", subject: "لغة فرنسية", phone: "0555445566", payType: "session", rate: 1000 }
+      { id: 11, name: "أ. ياسين مرابط", subject: "رياضيات", phone: "0550112233", payType: "percent", rate: 30 },
+      { id: 12, name: "أ. سميرة بن عمر", subject: "فيزياء", phone: "0661223344", payType: "session", rate: 600 },
+      { id: 13, name: "أ. كمال حداد", subject: "علوم طبيعية", phone: "0770334455", payType: "monthly", rate: 6000 },
+      { id: 14, name: "أ. نادية قاسمي", subject: "لغة فرنسية", phone: "0555445566", payType: "session", rate: 500 }
     ];
     const R = [{ id: 21, name: "القاعة 1", capacity: 20 }, { id: 22, name: "القاعة 2", capacity: 12 }, { id: 23, name: "القاعة الكبرى", capacity: 30 }];
     const A = [
@@ -116,7 +116,7 @@
     ];
     const now = new Date(), ym = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
     const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1), pym = prev.getFullYear() + "-" + String(prev.getMonth() + 1).padStart(2, "0");
-    const PY = [{ id: 41, teacherId: 13, month: ym, amount: 15000, note: "دفعة أولى", ts: Date.now() - 86400000 }, { id: 42, teacherId: 13, month: pym, amount: 30000, note: "", ts: Date.now() - 32 * 86400000 }, { id: 43, teacherId: 11, month: pym, amount: 22000, note: "", ts: Date.now() - 31 * 86400000 }];
+    const PY = [{ id: 41, teacherId: 13, month: ym, amount: 3000, note: "دفعة أولى", ts: Date.now() - 86400000 }, { id: 42, teacherId: 13, month: pym, amount: 6000, note: "", ts: Date.now() - 32 * 86400000 }, { id: 43, teacherId: 11, month: pym, amount: 4500, note: "", ts: Date.now() - 31 * 86400000 }];
     const tx = c.transaction(["teachers", "rooms", "assign", "parents", "payouts"], "readwrite");
     T.forEach(x => tx.objectStore("teachers").put(x)); R.forEach(x => tx.objectStore("rooms").put(x));
     A.forEach(x => tx.objectStore("assign").put(x)); P.forEach(x => tx.objectStore("parents").put(x)); PY.forEach(x => tx.objectStore("payouts").put(x));

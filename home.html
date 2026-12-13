@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script src="theme.js"></script>
+<script src="license.js"></script><script src="guard.js"></script>
 <script src="i18n-fr.js"></script><script src="i18n.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1053,7 +1054,7 @@
             const el = document.getElementById("stLicense");
             el.style.display = "flex";
             document.getElementById("stLicenseVal").textContent = KLicense.fmtRemaining(left);
-            document.getElementById("stLicenseSub").textContent = KLicense.isLifetime(rec.expiresAt) ? "اشتراك دائم دون تاريخ انتهاء" : "ينتهي في " + new Date(rec.expiresAt).toLocaleDateString("ar-DZ");
+            document.getElementById("stLicenseSub").textContent = (rec.plan === "center" ? "اشتراك مركز · " : "اشتراك أستاذ · ") + (KLicense.isLifetime(rec.expiresAt) ? "دائم دون تاريخ انتهاء" : "ينتهي في " + new Date(rec.expiresAt).toLocaleDateString("ar-DZ"));
             if (left < 3 * 86400000) el.classList.add("low");
         }
     } catch(e) {}
@@ -1084,12 +1085,22 @@
     } catch(e) {}
     // 5) المراكز والمدارس (اشتراك خاص)
     try {
-        const plan = await KLicense.getPlan();
-        const T = [["teachers.html","fa-chalkboard-teacher","item-violet","المعلمون والرواتب"],["rooms.html","fa-door-open","item-teal","القاعات والجدول"],["director.html","fa-chart-line","item-purple","لوحة المدير"],["parents.html","fa-users","item-pink","أولياء الأمور"]];
-        const on = plan === "center";
-        document.getElementById("centerSec").innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin:6px 4px 10px;font-weight:900"><i class="fas fa-building" style="color:#2563eb"></i> المراكز والمدارس' + (on ? "" : ' <span style="font-size:.7rem;background:#fef3c7;color:#92400e;padding:3px 10px;border-radius:99px;font-weight:800">اشتراك خاص</span>') + '</div><div class="grid">' +
-            T.map(t => `<a href="${on ? t[0] : "javascript:centerLocked()"}" class="grid-item ${t[2]}" style="${on ? "" : "opacity:.6"}"><div class="icon-wrap"><i class="fas ${on ? t[1] : "fa-lock"}"></i></div><span>${t[3]}</span></a>`).join("") + '</div>';
+        const first = await KLicense.getPlan();
+        window.renderCenter = function (plan) {
+            const T = [["teachers.html","fa-chalkboard-teacher","item-violet","المعلمون والرواتب"],["rooms.html","fa-door-open","item-teal","القاعات والجدول"],["director.html","fa-chart-line","item-purple","لوحة المدير"],["parents.html","fa-users","item-pink","أولياء الأمور"]];
+            const on = plan === "center";
+            const sec = document.getElementById("centerSec"), grid = document.querySelector(".grid");
+            sec.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin:6px 4px 10px;font-weight:900"><i class="fas fa-building" style="color:#2563eb"></i> المراكز والمدارس' + (on ? "" : ' <span style="font-size:.7rem;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:20px;font-weight:800">باشتراك المراكز</span>') + '</div><div class="grid">' +
+                T.map(t => `<a href="${on ? t[0] : "javascript:centerLocked()"}" class="grid-item ${t[2]}" style="${on ? "" : "opacity:.6"}"><div class="icon-wrap"><i class="fas ${on ? t[1] : "fa-lock"}"></i></div><span>${t[3]}</span></a>`).join("") + '</div>';
+            if (on && grid && sec.nextElementSibling !== grid) grid.parentNode.insertBefore(sec, grid);   // مشترك المركز يراها أولًا
+            return on;
+        };
+        const on = renderCenter(first);
         if (new URLSearchParams(location.search).get("locked") === "center") { history.replaceState(null, "", "home.html"); if (!on) centerLocked(); }
+        // إن غيّر المطور نوع الكود، يتحدّث هنا عند توفر الإنترنت دون إعادة إدخال الكود
+        KLicense.refreshPlan().then(r => {
+            if (r && r.changed) { renderCenter(r.plan); const sub = document.getElementById("stLicenseSub"); if (sub) sub.textContent = sub.textContent.replace(/^اشتراك (مركز|أستاذ)/, r.plan === "center" ? "اشتراك مركز" : "اشتراك أستاذ"); }
+        });
     } catch(e) {}
 })();
 function centerLocked() {
