@@ -31,7 +31,7 @@ select,input[type=text]{width:100%;padding:13px 12px;border:2px solid #e2e8f0;bo
 .id-bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .id-top{position:relative;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;padding:1.8mm 3.5mm;display:flex;align-items:center;gap:2.2mm;min-height:10.5mm}
 .id-logo{height:7.5mm;max-width:14mm;object-fit:contain;flex-shrink:0}
-.id-school{font-weight:900;font-size:3.8mm;line-height:1.2;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.id-school{font-weight:900;font-size:3.8mm;line-height:1.2;flex:1;min-width:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .id-owner{font-weight:700;font-size:2.9mm;opacity:.95;max-width:30mm;text-align:left;line-height:1.3}.id-owner small{font-weight:500;font-size:2.4mm;opacity:.85}
 .id-body{position:relative;flex:1;display:flex;align-items:center;gap:3mm;padding:2.5mm 3.5mm}
 .id-info{flex:1;min-width:0}
@@ -247,6 +247,8 @@ function pickPhoto(e,id){
 }
 async function removePhoto(id){await delPhoto(id);delete photos[id];render();}
 
+/* اسم المدرسة الطويل يصغُر ويلتف على سطرين بدل أن يُقطع بنقاط */
+const schoolMM=n=>n.length>40?2.7:n.length>30?3:n.length>22?3.4:3.8;
 const PERSON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
 function cardHTML(s){
   const e=eff(s.group), ph=!!e.showPhoto, pic=photos[s.id];
@@ -261,7 +263,7 @@ function cardHTML(s){
       ${e.bg?`<img class="id-bgimg" alt="" src="${e.bg}" style="opacity:${e.bgOp/100}">`:""}
       <div class="id-top">
         ${e.logo?`<img class="id-logo" alt="" src="${e.logo}">`:""}
-        <span class="id-school">${esc(e.school||"كناشي")}</span>
+        <span class="id-school" style="font-size:${schoolMM(e.school||"كناشي")}mm">${esc(e.school||"كناشي")}</span>
         ${owner}
       </div>
       <div class="id-body">
@@ -310,7 +312,16 @@ async function downloadPng(id){
   x.direction="rtl";x.textBaseline="middle";
   let rx=W-40;
   if(logo){const hh=84,ww=Math.min(170,logo.width*hh/logo.height),hh2=ww*logo.height/logo.width;x.drawImage(logo,rx-ww,(TOP-hh2)/2,ww,hh2);rx-=ww+22;}
-  x.fillStyle="#fff";x.textAlign="right";x.font="900 46px "+F;x.fillText(e.school||"كناشي",rx,TOP/2,Math.max(200,rx-330));
+  x.fillStyle="#fff";x.textAlign="right";
+  { const sch=e.school||"كناشي", hasL=!!(((e.showTeacher!==false)&&e.teacher)||e.owner), avail=Math.max(200,rx-(hasL?350:60));
+    let fz=46; x.font="900 "+fz+"px "+F;
+    while(x.measureText(sch).width>avail&&fz>30){fz-=2;x.font="900 "+fz+"px "+F;}
+    if(x.measureText(sch).width<=avail){x.fillText(sch,rx,TOP/2,avail);}
+    else{ // سطران بخط أصغر
+      x.font="900 32px "+F; const w=sch.split(" "),l=["",""]; let k=0;
+      w.forEach(t=>{const tryL=(l[k]+" "+t).trim(); if(x.measureText(tryL).width>avail&&l[k]&&k===0){k=1;l[1]=t;}else l[k]=tryL;});
+      x.fillText(l[0],rx,TOP/2-19,avail); x.fillText(l[1],rx,TOP/2+19,avail);
+    } }
   x.textAlign="left";
   const tName=(e.showTeacher!==false&&e.teacher)?e.teacher:"";
   if(tName&&e.owner){x.font="700 30px "+F;x.fillText(tName,40,TOP/2-16,300);x.globalAlpha=.85;x.font="500 24px "+F;x.fillText(e.owner,40,TOP/2+22,300);x.globalAlpha=1;}

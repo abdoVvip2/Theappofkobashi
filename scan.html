@@ -183,18 +183,30 @@ function tone(freq,start,dur,type){
   o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
 }
 function soundOn(){ try{ return localStorage.getItem("kanashi_scan_sound")!=="off"; }catch(e){ return true; } }
-function feedback(ok){
-  try{ navigator.vibrate&&navigator.vibrate(ok?[200]:[250,100,250,100,250]); }catch(e){}
+function sweep(f1,f2,start,dur){   // نغمة تنزلق من تردد إلى آخر («تيو»)
+  if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type="square"; const t=ac.currentTime+start;
+  o.frequency.setValueAtTime(f1,t); o.frequency.linearRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(1,t+0.01);
+  g.gain.setValueAtTime(1,t+dur-0.02); g.gain.linearRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+/* kind: "ok" = تين (حصة من الأولى إلى الثالثة) · "last" = تين تين (آخر حصة) · الخطأ أو انتهاء الحصص = تيو تيو */
+function feedback(ok,kind){
+  try{ navigator.vibrate&&navigator.vibrate(!ok?[200,90,200]:kind==="last"?[120,80,120]:[140]); }catch(e){}
   if(!soundOn()) return;
   unlockAudio();
-  if(ok){            // نجاح: ثلاث صفرات حادة (3 كيلوهرتز) قوية
-    tone(3000,0,0.16); tone(3000,0.22,0.16); tone(3000,0.44,0.30);
-  }else{             // خطأ: صفارة إنذار متناوبة طويلة
-    tone(1500,0,0.28); tone(700,0.30,0.28); tone(1500,0.60,0.28); tone(700,0.90,0.28);
+  if(!ok){                      // تيو تيو: نغمتان هابطتان قصيرتان
+    sweep(3200,1300,0,0.2); sweep(3200,1300,0.3,0.2);
+  }else if(kind==="last"){      // تين تين
+    tone(3000,0,0.14); tone(3000,0.22,0.14);
+  }else{                        // تين
+    tone(3000,0,0.16);
   }
 }
 function toggleSound(on){ try{localStorage.setItem("kanashi_scan_sound",on?"on":"off");}catch(e){} }
-function testSound(){ unlockAudio(); const was=soundOn(); if(!was){toggleSound(true);} feedback(true); setTimeout(()=>feedback(false),900); if(!was) setTimeout(()=>toggleSound(false),2600); }
+function testSound(){ unlockAudio(); const was=soundOn(); if(!was){toggleSound(true);} feedback(true); setTimeout(()=>feedback(true,"last"),900); setTimeout(()=>feedback(false),1800); if(!was) setTimeout(()=>toggleSound(false),3000); }
 
 function parseCode(raw){
   raw=String(raw||"").trim();
@@ -249,8 +261,8 @@ async function applyPresent(s,g,idx){
   s.attendance[idx]="present"; s.dates[idx]=todayDate();
   if(s.paymentMode==="debt") s.debt=(Number(s.debt)||0)+Math.round(Number(g.price||0)/n);
   await putItem("students",s);
-  feedback(true);
   const left=n-(idx+1);
+  feedback(true,left===0?"last":"ok");
   show("ok",`<b>${esc(s.name)}</b><small>تم تسجيل الحضور — الحصة ${idx+1} من ${n}${s.paymentMode==="debt"&&Number(s.debt)>0?" · الدين: "+s.debt+" دج":""}</small>${left===0?'<small style="color:#9a3412;font-weight:900">هذه آخر حصة في دورته — ذكّره بالتجديد</small>':(left===1?'<small style="color:#9a3412;font-weight:900">تبقّت حصة واحدة قبل نهاية دورته</small>':'')}`);
   recent.unshift({name:s.name,time:new Date().toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"}),slot:`${idx+1}/${n}`});
   renderList(); refreshManual();
