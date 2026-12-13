@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="theme.js"></script>
+<script src="license.js"></script><script src="guard.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>وثائق وروزنامة - كناشي</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f9;--white:#fff;--blue:#2563eb;--navy:#14275f;--gold:#f59e0b;--slate:#64748b;--dark:#0f172a;--green:#16a34a;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:'Cairo','Segoe UI',Tahoma,sans-serif;color:var(--dark)}
+.hero{background:linear-gradient(135deg,#0f1f4d 0%,#1d4ed8 100%);color:#fff;padding:16px 16px 58px;border-radius:0 0 30px 30px}
+.hero-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.back{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff;font-size:1.4rem;flex-shrink:0}
+.hero h1{font-size:1.2rem;margin:0;font-weight:900}.hero p{margin:2px 0 0;font-size:.82rem;font-weight:600;opacity:.82}
+.wrap{max-width:760px;margin:-34px auto 0;padding:0 14px 40px}
+.tabs{display:flex;background:#fff;border-radius:16px;padding:5px;gap:5px;border:1px solid var(--line);box-shadow:0 6px 18px rgba(15,23,42,.06);margin-bottom:14px}
+.tabs button{flex:1;border:none;background:none;font:inherit;font-weight:800;padding:12px;border-radius:12px;color:var(--slate);cursor:pointer}
+.tabs button.on{background:var(--blue);color:#fff}
+.card{background:#fff;border-radius:20px;padding:16px;border:1px solid var(--line);margin-bottom:12px;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+.doc{display:flex;flex-direction:column;gap:10px}
+.doc h3{margin:0;font-size:1.02rem;font-weight:900}
+.doc p{margin:0;color:var(--slate);font-size:.86rem;font-weight:600;line-height:1.7}
+.badge{display:inline-block;background:#eff6ff;color:var(--blue);font-weight:800;font-size:.74rem;padding:3px 12px;border-radius:99px;margin-inline-end:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:#f1f5f9;border-radius:12px;padding:3px}
+.seg button{border:none;background:none;font:inherit;font-weight:800;font-size:.82rem;padding:6px 14px;border-radius:9px;color:var(--slate);cursor:pointer}
+.seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.btn{border:none;border-radius:14px;padding:12px 18px;font:inherit;font-weight:800;font-size:.95rem;cursor:pointer;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;flex:1;min-width:120px}
+.btn.sec{background:#e8edf5;color:var(--dark)}
+.note{font-size:.78rem;color:var(--slate);font-weight:600;line-height:1.7}
+/* الروزنامة */
+.cal-top{background:linear-gradient(135deg,#14275f,#2563eb);color:#fff;border-radius:20px;padding:16px;margin-bottom:12px}
+.cal-top h2{margin:0;font-size:1.15rem;font-weight:900}.cal-top small{opacity:.85;font-weight:600}
+.count{margin-top:10px;background:rgba(255,255,255,.16);border-radius:12px;padding:9px 12px;font-weight:800;font-size:.9rem}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:2px 2px 12px;font-size:.78rem;font-weight:700;color:var(--slate)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px}
+.mon h4{margin:0 0 8px;font-size:1rem;font-weight:900;color:var(--navy)}
+.ev{display:flex;gap:10px;padding:9px 0;border-top:1px solid #f1f5f9}.ev:first-of-type{border-top:none}
+.ev i{width:6px;border-radius:6px;flex-shrink:0}
+.ev b{display:block;font-weight:800;font-size:.92rem;line-height:1.5}.ev span{display:block;color:var(--slate);font-weight:600;font-size:.8rem}
+/* المعاينة */
+.pv{position:fixed;inset:0;background:rgba(15,23,42,.72);display:none;flex-direction:column;z-index:60}
+.pv-bar{background:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center}
+.pv-bar b{flex:1;font-weight:900;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv-bar .btn{flex:none;min-width:0;padding:9px 16px}
+.pv-scroll{flex:1;overflow:auto;padding:12px}
+.pv-wrap{margin:0 auto;position:relative}
+.pv-stage{transform-origin:top center;position:absolute;top:0;left:50%}
+.pv-stage .sheet{margin-bottom:10mm;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+
+/* ======= ورقة A4 ======= */
+.sheet{width:210mm;height:296.5mm;padding:11mm 12mm 8mm;background:#fff;color:#111;position:relative;overflow:hidden;font-family:'Cairo','Segoe UI',Tahoma,sans-serif;break-after:page;page-break-after:always;display:flex;flex-direction:column;font-size:10.5pt;line-height:1.45}
+.sheet.land{width:297mm;height:209.5mm;padding:8mm 10mm 6mm}
+.sheet:last-child{break-after:auto;page-break-after:auto}
+.sh-head{margin-bottom:4mm}
+.sh-title{font-size:16pt;font-weight:900;margin:0 0 3mm;text-align:center}
+.sh-meta{display:flex;gap:6mm;font-size:9.5pt;font-weight:700;margin-bottom:1.5mm}
+.sh-meta>span{flex:1;display:flex;align-items:flex-end;gap:2mm;white-space:nowrap}
+.fill{flex:1;display:inline-block;border-bottom:1px dotted #444;min-height:1.3em;min-width:18mm;font-weight:600;padding:0 1mm;white-space:normal}
+.sh-foot{margin-top:auto;padding-top:2mm;font-size:7.5pt;color:#777;text-align:center}
+table.t{width:100%;border-collapse:collapse;table-layout:fixed}
+.t th,.t td{border:1px solid #333;text-align:center;padding:0;font-size:8.5pt;overflow:hidden}
+.t th{background:#e5e7eb;font-weight:800;height:8mm}
+.t td.l{text-align:start;padding:0 2mm}
+.t.r135 tbody td{height:13.5mm}.t.r92 tbody td{height:9.2mm}.t.r66 tbody td{height:6.6mm}.t.r75 tbody td{height:7.4mm}.t.r16 tbody td{height:15.5mm}
+.cb{display:inline-block;width:3.6mm;height:3.6mm;border:1px solid #222;margin:0 1.5mm;vertical-align:middle}
+.lines{display:flex;flex-direction:column;gap:6mm;padding-top:3mm}
+.lines i{display:block;border-bottom:1px dotted #555;height:1px}
+.fsec{border:1px solid #333;border-radius:2mm;margin-bottom:3.4mm;overflow:hidden}
+.fsec h4{background:#e5e7eb;margin:0;padding:1.4mm 3mm;font-size:10pt;font-weight:900}
+.fr{display:flex;gap:5mm;padding:2.3mm 3mm 1.6mm;align-items:flex-end;font-size:9.5pt;font-weight:700}
+.fr>span{display:flex;align-items:flex-end;gap:2mm;flex:1;white-space:nowrap}
+.sign{display:flex;gap:8mm;margin-top:2mm}.sign>div{flex:1;border:1px solid #333;border-radius:2mm;height:24mm;padding:1.5mm 3mm;font-size:9pt;font-weight:800}
+.photo{width:30mm;height:38mm;border:1.5px dashed #555;border-radius:2mm;display:flex;align-items:center;justify-content:center;font-size:8.5pt;color:#666;font-weight:700;text-align:center;flex-shrink:0}
+/* الوصل */
+.rc{border:1.3px solid #222;border-radius:3mm;height:131mm;padding:6mm 8mm;display:flex;flex-direction:column;gap:4.5mm;font-size:11pt;font-weight:700}
+.rc-top{display:flex;justify-content:space-between;gap:6mm;align-items:flex-start}
+.rc-top .who{font-size:9.5pt;line-height:1.9;flex:1}
+.rc-title{font-size:17pt;font-weight:900;text-align:center;border:1.5px solid #222;border-radius:2mm;padding:1mm 8mm;align-self:center}
+.rc-no{font-size:10pt;text-align:end;flex:1}
+.rc .ln{display:flex;gap:3mm;align-items:flex-end}
+.rc .sg{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:10mm}
+.rc .sg div{flex:1;border-top:1px solid #222;padding-top:1mm;text-align:center;font-size:9.5pt}
+.cut{border-top:1.5px dashed #666;margin:2.5mm 0;text-align:center;font-size:8pt;color:#666;height:0;line-height:0}
+.cut span{background:#fff;padding:0 3mm;position:relative;top:-0.1mm}
+/* الشهادة */
+.cert{border:3mm double #b45309;flex:1;padding:12mm 16mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6mm;position:relative}
+.cert::before{content:"";position:absolute;inset:3mm;border:.4mm solid #b45309}
+.cert h2{font-size:34pt;font-weight:900;margin:0;color:#7c2d12;position:relative}
+.cert .big{font-size:15pt;font-weight:700;position:relative}
+.cert .fill{min-width:110mm;font-size:18pt;text-align:center;font-weight:800;position:relative;flex:none}
+.cert .sg{display:flex;justify-content:space-between;width:100%;margin-top:10mm;position:relative}
+.cert .sg div{width:60mm;border-top:1px solid #222;padding-top:1.5mm;font-size:10pt;font-weight:800}
+
+#printRoot{display:none}
+@media print{
+  body>*:not(#printRoot){display:none!important}
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
+  #printRoot{display:block!important}
+  .sheet{margin:0!important;box-shadow:none!important}
+}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-in">
+  <a class="back" href="home.html" aria-label="رجوع">›</a>
+  <div><h1>وثائق وروزنامة</h1><p>أوراق جاهزة للطباعة وروزنامة السنة الدراسية</p></div>
+</div></header>
+<div class="wrap">
+  <div class="tabs">
+    <button id="tabDocs" class="on" onclick="showTab('docs')">وثائق للطباعة</button>
+    <button id="tabCal" onclick="showTab('cal')">روزنامة السنة الدراسية</button>
+  </div>
+
+  <div id="paneDocs">
+    <p class="note" style="margin:0 2px 12px">اختر لغة كل وثيقة، ثم عاينها واطبعها على ورق A4 أو احفظها PDF من نافذة الطباعة. يُملأ اسم الأستاذ واسم المؤسسة تلقائيًا من إعدادات البطاقات.</p>
+    <div id="docList"></div>
+  </div>
+
+  <div id="paneCal" style="display:none" data-noi18n>
+    <div class="row" style="justify-content:flex-end;margin-bottom:10px">
+      <div class="seg" id="calSeg"><button data-l="ar" class="on">ع</button><button data-l="fr">FR</button></div>
+    </div>
+    <div id="calBody"></div>
+  </div>
+</div>
+
+<div class="pv" id="pv">
+  <div class="pv-bar"><b id="pvTitle"></b><button class="btn" onclick="printCurrent()">طباعة / حفظ PDF</button><button class="btn sec" onclick="closePv()">إغلاق</button></div>
+  <div class="pv-scroll" id="pvScroll"><div class="pv-wrap" id="pvWrap"><div class="pv-stage" id="pvStage" data-noi18n></div></div></div>
+</div>
+<div id="printRoot" data-noi18n></div>
+<style id="pageStyle"></style>
+
+<script>
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CFG=(()=>{try{return JSON.parse(localStorage.getItem("kanashi_card_cfg")||"{}");}catch(e){return {};}})();
+const CTX={school:String(CFG.school||"").trim(),teacher:String(CFG.teacher||localStorage.getItem("kanashi_user_name")||"").trim()};
+const T=l=>(a,f)=>l==="fr"?f:a;
+const fill=(v,min)=>`<span class="fill"${min?` style="min-width:${min}mm"`:""}>${esc(v||"")}</span>`;
+const cb=()=>'<i class="cb"></i>';
+const rows=(n,fn)=>Array.from({length:n},(_,i)=>fn(i+1)).join("");
+const empty=n=>"<td></td>".repeat(n);
+const sheet=(l,inner,land)=>`<section class="sheet${land?" land":""}" dir="${l==="fr"?"ltr":"rtl"}" lang="${l}">${inner}<div class="sh-foot">Kanashi · كناشي</div></section>`;
+function head(l,title,extra){const t=T(l);
+  return `<div class="sh-head"><h2 class="sh-title">${title}</h2><div class="sh-meta"><span>${t("الأستاذ:","Enseignant(e) :")}${fill(CTX.teacher)}</span><span>${t("المؤسسة:","Établissement :")}${fill(CTX.school)}</span></div>${extra?`<div class="sh-meta">${extra}</div>`:""}</div>`;}
+const lab=(l,a,f,v,min)=>`<span>${T(l)(a,f)}${fill(v,min)}</span>`;
+
+const DOCS={
+ tracker:{title:"جدول متابعة الحصص وتسديد الشهر",desc:"16 تلميذًا في الورقة: ضع علامة عند كل حصة وسجّل تاريخ تسديد الشهر والمبلغ.",size:"A4 · عمودي",land:false,
+  html(l){const t=T(l);
+   return sheet(l,head(l,t("جدول متابعة الحصص وتسديد الشهر","Suivi des séances et du paiement mensuel"),lab(l,"الفوج / المستوى:","Groupe / niveau :")+lab(l,"الشهر:","Mois :"))+
+   `<table class="t r135"><colgroup><col style="width:8mm"><col><col span="8" style="width:8.5mm"><col style="width:27mm"><col style="width:21mm"></colgroup>
+    <thead><tr><th rowspan="2">#</th><th rowspan="2">${t("الاسم واللقب","Nom et prénom")}</th><th colspan="8">${t("الحصص","Séances")}</th><th rowspan="2">${t("تاريخ التسديد","Date de paiement")}</th><th rowspan="2">${t("المبلغ (دج)","Montant (DA)")}</th></tr>
+    <tr>${rows(8,i=>`<th style="height:6mm">${i}</th>`)}</tr></thead>
+    <tbody>${rows(16,i=>`<tr><td>${i}</td><td></td>${empty(10)}</tr>`)}</tbody></table>`);}},
+ receipt:{title:"وصل دفع فارغ",desc:"وصلان في كل ورقة A4. اطبعه واكتب عليه بيدك ثم قصّه على الخط.",size:"A4 · وصلان في الورقة",land:false,
+  html(l){const t=T(l);
+   const one=`<div class="rc">
+     <div class="rc-top"><div class="who">${t("الأستاذ:","Enseignant(e) :")} ${esc(CTX.teacher)||"……………………"}<br>${t("المؤسسة:","Établissement :")} ${esc(CTX.school)||"……………………"}</div>
+       <div class="rc-title">${t("وصل دفع","Reçu de paiement")}</div>
+       <div class="rc-no">${t("الرقم:","N° :")} ……………<br>${t("التاريخ:","Date :")} ..... / ..... / ..........</div></div>
+     <div class="ln">${t("استلمتُ من السيد(ة):","J'ai reçu de M./Mme :")}${fill("")}</div>
+     <div class="ln">${t("تلميذ(ة):","Élève :")}${fill("")}<span style="white-space:nowrap">${t("الفوج:","Groupe :")}</span>${fill("",34)}</div>
+     <div class="ln">${t("مبلغًا قدره:","La somme de :")}${fill("",50)}<span>${t("دج","DA")}</span></div>
+     <div class="ln">${t("بالأحرف:","En lettres :")}${fill("")}</div>
+     <div class="ln">${t("مقابل:","Pour :")}${cb()}${t("شهر","un mois")}${cb()}${t("دورة","un cycle")}${cb()}${t("حصة","une séance")}${cb()}${t("أخرى:","autre :")}${fill("",34)}</div>
+     <div class="sg"><div>${t("توقيع ولي الأمر","Signature du parent")}</div><div>${t("توقيع الأستاذ وختمه","Signature et cachet")}</div></div></div>`;
+   return sheet(l,one+`<div class="cut"><span>${t("قصّ هنا","Découper ici")}</span></div>`+one);}},
+ attendance:{title:"ورقة الحضور الشهرية",desc:"جدول شهر كامل (31 يومًا) لـ 22 تلميذًا، ضع علامة عند كل يوم حضور.",size:"A4 · أفقي",land:true,
+  html(l){const t=T(l);
+   return sheet(l,head(l,t("ورقة الحضور الشهرية","Feuille de présence mensuelle"),lab(l,"الفوج / المستوى:","Groupe / niveau :")+lab(l,"الشهر:","Mois :")+lab(l,"السنة:","Année :",null,22))+
+   `<table class="t r66"><colgroup><col style="width:7mm"><col style="width:50mm"><col span="31"><col style="width:12mm"></colgroup>
+    <thead><tr><th>#</th><th>${t("الاسم واللقب","Nom et prénom")}</th>${rows(31,i=>`<th style="font-size:7pt">${i}</th>`)}<th style="font-size:7.5pt">${t("المجموع","Total")}</th></tr></thead>
+    <tbody>${rows(22,i=>`<tr><td>${i}</td><td></td>${empty(32)}</tr>`)}</tbody></table>`,true);}},
+ grades:{title:"كشف النقاط والتقييم",desc:"24 تلميذًا مع أعمدة للفروض والاختبار والمشاركة والمعدل والملاحظات.",size:"A4 · عمودي",land:false,
+  html(l){const t=T(l);
+   return sheet(l,head(l,t("كشف النقاط والتقييم","Relevé de notes et d'évaluation"),lab(l,"الفوج / المستوى:","Groupe / niveau :")+lab(l,"المادة:","Matière :")+lab(l,"الفترة:","Période :"))+
+   `<table class="t r92"><colgroup><col style="width:8mm"><col><col span="5" style="width:17mm"><col style="width:36mm"></colgroup>
+    <thead><tr><th>#</th><th>${t("الاسم واللقب","Nom et prénom")}</th><th>${t("فرض 1","Devoir 1")}</th><th>${t("فرض 2","Devoir 2")}</th><th>${t("اختبار","Examen")}</th><th>${t("مشاركة","Particip.")}</th><th>${t("المعدل","Moyenne")}</th><th>${t("ملاحظات","Remarques")}</th></tr></thead>
+    <tbody>${rows(24,i=>`<tr><td>${i}</td><td></td>${empty(6)}</tr>`)}</tbody></table>`);}},
+ register:{title:"استمارة تسجيل تلميذ",desc:"بيانات التلميذ والولي والدورة، مع مكان للصورة والتوقيع.",size:"A4 · عمودي",land:false,
+  html(l){const t=T(l);
+   return sheet(l,head(l,t("استمارة تسجيل تلميذ","Fiche d'inscription de l'élève"))+
+   `<div style="display:flex;gap:5mm;align-items:flex-start;margin-bottom:3.4mm"><div class="fsec" style="flex:1;margin:0"><h4>${t("بيانات التلميذ","Informations de l'élève")}</h4>
+     <div class="fr">${lab(l,"الاسم:","Nom :")}${lab(l,"اللقب:","Prénom :")}</div>
+     <div class="fr">${lab(l,"تاريخ الميلاد:","Date de naissance :")}${lab(l,"مكان الميلاد:","Lieu :")}</div>
+     <div class="fr">${lab(l,"المستوى:","Niveau :")}${lab(l,"المؤسسة التعليمية:","École :")}</div>
+     <div class="fr">${lab(l,"العنوان:","Adresse :")}</div></div><div class="photo">${t("صورة<br>شمسية","Photo<br>d'identité")}</div></div>
+    <div class="fsec"><h4>${t("بيانات الولي","Informations du parent / tuteur")}</h4>
+     <div class="fr">${lab(l,"الاسم واللقب:","Nom et prénom :")}${lab(l,"صلة القرابة:","Lien :",null,26)}</div>
+     <div class="fr">${lab(l,"الهاتف 1:","Tél. 1 :")}${lab(l,"الهاتف 2:","Tél. 2 :")}</div>
+     <div class="fr">${lab(l,"المهنة:","Profession :")}${lab(l,"البريد الإلكتروني:","E-mail :")}</div></div>
+    <div class="fsec"><h4>${t("بيانات الدورة","Informations du cours")}</h4>
+     <div class="fr">${lab(l,"المادة:","Matière :")}${lab(l,"الفوج:","Groupe :")}</div>
+     <div class="fr">${lab(l,"تاريخ بداية الدروس:","Début des cours :")}${lab(l,"السعر (دج):","Tarif (DA) :")}</div>
+     <div class="fr"><span>${t("نظام الدفع:","Mode de paiement :")}${cb()}${t("شهري","mensuel")}${cb()}${t("لكل دورة","par cycle")}${cb()}${t("لكل حصة","par séance")}</span></div></div>
+    <div class="fsec"><h4>${t("ملاحظات (حالة صحية، حساسية، ملاحظات خاصة)","Remarques (santé, allergies, informations utiles)")}</h4><div class="lines" style="padding:3mm 3mm 3mm"><i></i><i></i><i></i></div></div>
+    <p style="font-size:9pt;font-weight:600;margin:1mm 0 0">${t("أصرّح بصحة المعلومات أعلاه، وألتزم بتسديد الرسوم في موعدها وباحترام نظام الدروس.","Je certifie l'exactitude des informations ci-dessus et m'engage à régler les frais à temps et à respecter le règlement des cours.")}</p>
+    <div class="sign"><div>${t("توقيع الولي","Signature du parent")}<br><span style="font-weight:600;font-size:8.5pt">${t("التاريخ:","Date :")} ..... / ..... / ..........</span></div><div>${t("توقيع الأستاذ وختمه","Signature et cachet de l'enseignant(e)")}</div></div>`);}},
+ timetable:{title:"جدول الحصص الأسبوعي",desc:"جدول فارغ بأيام الأسبوع وخانات للتوقيت تملؤه بيدك.",size:"A4 · أفقي",land:true,
+  html(l){const t=T(l),days=l==="fr"?["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"]:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+   return sheet(l,head(l,t("جدول الحصص الأسبوعي","Emploi du temps hebdomadaire"),lab(l,"الموسم الدراسي:","Année scolaire :")+lab(l,"الفوج / المستوى:","Groupe / niveau :"))+
+   `<table class="t" style="flex:1"><colgroup><col style="width:30mm"><col span="7"></colgroup>
+    <thead><tr><th style="height:9mm">${t("الوقت","Horaire")}</th>${days.map(d=>`<th>${d}</th>`).join("")}</tr></thead>
+    <tbody>${rows(9,()=>`<tr style="height:15.5mm"><td></td>${empty(7)}</tr>`)}</tbody></table>`,true);}},
+ report:{title:"تقرير شهري لولي الأمر",desc:"ورقة تلخّص الحضور والنتائج وسلوك التلميذ مع ملاحظات الأستاذ.",size:"A4 · عمودي",land:false,
+  html(l){const t=T(l),star=()=>cb().repeat(5);
+   const beh=[["الجدّية","Sérieux"],["المشاركة في الحصة","Participation"],["إنجاز الواجبات","Devoirs faits"],["السلوك والانضباط","Comportement"]];
+   return sheet(l,head(l,t("تقرير شهري لولي الأمر","Rapport mensuel pour les parents"),lab(l,"التلميذ(ة):","Élève :")+lab(l,"الفوج:","Groupe :",null,30)+lab(l,"الشهر:","Mois :",null,28))+
+   `<div class="fsec"><h4>${t("الحضور","Présence")}</h4><div class="fr">${lab(l,"الحصص المقرّرة:","Séances prévues :",null,16)}${lab(l,"الحصص المحضورة:","Séances suivies :",null,16)}${lab(l,"الغيابات:","Absences :",null,16)}</div></div>
+    <div class="fsec"><h4>${t("النتائج","Résultats")}</h4>
+     <table class="t r75" style="border:none"><colgroup><col><col style="width:30mm"><col style="width:30mm"><col style="width:46mm"></colgroup><thead><tr><th>${t("المادة / الاختبار","Matière / évaluation")}</th><th>${t("نقطة التلميذ","Note de l'élève")}</th><th>${t("معدل الفوج","Moyenne du groupe")}</th><th>${t("ملاحظة","Remarque")}</th></tr></thead><tbody>${rows(4,()=>`<tr>${empty(4)}</tr>`)}</tbody></table></div>
+    <div class="fsec"><h4>${t("التقييم (ضع علامة، 1 ضعيف … 5 ممتاز)","Appréciation (cochez, 1 faible … 5 excellent)")}</h4>
+     ${beh.map(b=>`<div class="fr" style="padding:1.9mm 3mm"><span style="flex:none;width:52mm">${t(b[0],b[1])}</span><span style="flex:1;justify-content:space-around;font-size:8.5pt">${[1,2,3,4,5].map(n=>`<em style="font-style:normal">${n} ${cb()}</em>`).join("")}</span></div>`).join("")}</div>
+    <div class="fsec"><h4>${t("ملاحظات الأستاذ","Observations de l'enseignant(e)")}</h4><div class="lines" style="padding:3mm"><i></i><i></i><i></i></div></div>
+    <div class="fsec"><h4>${t("توصيات للأسرة","Recommandations aux parents")}</h4><div class="lines" style="padding:3mm"><i></i><i></i></div></div>
+    <div class="sign"><div>${t("توقيع الأستاذ","Signature de l'enseignant(e)")}</div><div>${t("اطّلع عليه ولي الأمر — التوقيع","Vu par le parent — signature")}<br><span style="font-weight:600;font-size:8.5pt">${t("التاريخ:","Date :")} ..... / ..... / ..........</span></div></div>`);}},
+ debts:{title:"سجل الديون والدفعات",desc:"جدول لتدوين ديون التلاميذ والدفعات الجزئية والمتبقي.",size:"A4 · أفقي",land:true,
+  html(l){const t=T(l);
+   return sheet(l,head(l,t("سجل الديون والدفعات","Registre des dettes et des paiements"),lab(l,"الفوج:","Groupe :")+lab(l,"الفترة:","Période :"))+
+   `<table class="t r75"><colgroup><col style="width:8mm"><col style="width:52mm"><col style="width:30mm"><col style="width:24mm"><col style="width:24mm"><col style="width:27mm"><col style="width:27mm"><col style="width:27mm"><col style="width:24mm"><col></colgroup>
+    <thead><tr><th>#</th><th>${t("الاسم واللقب","Nom et prénom")}</th><th>${t("الهاتف","Téléphone")}</th><th>${t("الدين (دج)","Dette (DA)")}</th><th>${t("تاريخه","Date")}</th><th>${t("دفعة 1","Paiement 1")}</th><th>${t("دفعة 2","Paiement 2")}</th><th>${t("دفعة 3","Paiement 3")}</th><th>${t("المتبقي","Reste")}</th><th>${t("ملاحظة","Note")}</th></tr></thead>
+    <tbody>${rows(19,i=>`<tr><td>${i}</td>${empty(9)}</tr>`)}</tbody></table>`,true);}},
+ cert:{title:"شهادة تقدير",desc:"شهادة جاهزة للطباعة، تكتب عليها اسم التلميذ وسبب التكريم.",size:"A4 · أفقي",land:true,
+  html(l){const t=T(l);
+   return sheet(l,`<div class="cert"><div style="font-weight:800;font-size:13pt;position:relative">${esc(CTX.school)||t("المؤسسة …………………","Établissement …………………")}</div>
+    <h2>${t("شهادة تقدير","Certificat d'encouragement")}</h2>
+    <div class="big">${t("تُمنح هذه الشهادة للتلميذ(ة)","Ce certificat est décerné à l'élève")}</div>${fill("")}
+    <div class="big">${t("تقديرًا لـ","en reconnaissance de")}</div>${fill("")}
+    <div class="big" style="font-size:12pt">${t("حُرّر بتاريخ:","Fait le :")} ..... / ..... / ..........</div>
+    <div class="sg"><div>${t("الأستاذ(ة):","Enseignant(e) :")} ${esc(CTX.teacher)}</div><div>${t("الختم والتوقيع","Cachet et signature")}</div></div></div>`,true);}}
+};
+const ORDER=["tracker","receipt","attendance","grades","register","timetable","report","debts","cert"];
+const langs={}; ORDER.forEach(k=>langs[k]="ar");
+
+function renderList(){
+  document.getElementById("docList").innerHTML=ORDER.map(k=>{const d=DOCS[k];
+   return `<div class="card doc"><h3>${d.title}</h3><p>${d.desc}</p>
+    <div class="row"><span class="badge">${d.size}</span>
+     <div class="seg" data-noi18n data-k="${k}"><button data-l="ar" class="${langs[k]==="ar"?"on":""}">ع</button><button data-l="fr" class="${langs[k]==="fr"?"on":""}">FR</button></div></div>
+    <div class="row"><button class="btn sec" onclick="openPv('${k}')">معاينة</button><button class="btn" onclick="printDoc('${k}')">طباعة / حفظ PDF</button></div></div>`;}).join("");
+}
+document.getElementById("docList").addEventListener("click",e=>{
+  const b=e.target.closest(".seg button"); if(!b) return;
+  const k=b.parentNode.dataset.k; langs[k]=b.dataset.l; b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+});
+
+/* ───── الطباعة والمعاينة ───── */
+let curKey=null;
+function buildPrint(k){
+  const d=DOCS[k]; document.getElementById("pageStyle").textContent="@page{size:A4 "+(d.land?"landscape":"portrait")+";margin:0}";
+  document.getElementById("printRoot").innerHTML=d.html(langs[k]);
+}
+function printDoc(k){ buildPrint(k); setTimeout(()=>window.print(),80); }
+window.addEventListener("afterprint",()=>{document.getElementById("printRoot").innerHTML="";document.getElementById("pageStyle").textContent="";});
+function openPv(k){
+  curKey=k; const d=DOCS[k];
+  document.getElementById("pvTitle").textContent=d.title;
+  const st=document.getElementById("pvStage"); st.innerHTML=d.html(langs[k]);
+  document.getElementById("pv").style.display="flex"; fitPv();
+}
+function fitPv(){
+  const st=document.getElementById("pvStage"),wrap=document.getElementById("pvWrap"),sc=document.getElementById("pvScroll");
+  const sh=st.querySelector(".sheet"); if(!sh) return;
+  const w=sh.getBoundingClientRect().width/ (Number(st.dataset.s)||1) , avail=sc.clientWidth-24, s=Math.min(1,avail/w);
+  st.dataset.s=s; st.style.transform=`translateX(-50%) scale(${s})`; st.style.width=w+"px";
+  wrap.style.height=(st.scrollHeight*s)+"px"; wrap.style.width=(w*s)+"px";
+}
+window.addEventListener("resize",()=>{if(document.getElementById("pv").style.display==="flex")fitPv();});
+function closePv(){document.getElementById("pv").style.display="none";document.getElementById("pvStage").innerHTML="";curKey=null;const st=document.getElementById("pvStage");st.dataset.s="";}
+function printCurrent(){ if(curKey) printDoc(curKey); }
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closePv();});
+
+/* ───── الروزنامة ───── */
+const TYPES={hol:{c:"#16a34a",ar:"عطلة",fr:"Vacances"},exam:{c:"#f59e0b",ar:"فروض واختبارات",fr:"Devoirs et examens"},off:{c:"#dc2626",ar:"امتحانات رسمية",fr:"Examens officiels"},nat:{c:"#2563eb",ar:"مناسبة وطنية",fr:"Fête nationale"},rel:{c:"#7c3aed",ar:"مناسبة دينية",fr:"Fête religieuse"},start:{c:"#0d9488",ar:"دخول مدرسي",fr:"Rentrée"}};
+const MONTHS=[
+ {m:9,ar:"سبتمبر",fr:"Septembre",ev:[
+  {t:"start",s:"2026-09-13",ar:["دخول الأساتذة","الأحد 13 سبتمبر"],fr:["Rentrée des enseignants","Dimanche 13 septembre"]},
+  {t:"start",s:"2026-09-21",ar:["دخول التلاميذ","الاثنين 21 سبتمبر"],fr:["Rentrée des élèves","Lundi 21 septembre"]}]},
+ {m:10,ar:"أكتوبر",fr:"Octobre",ev:[
+  {t:"hol",s:"2026-10-27",e:"2026-11-02",ar:["عطلة الخريف","من مساء 27 أكتوبر إلى صباح 2 نوفمبر"],fr:["Vacances d'automne","Du soir du 27 octobre au matin du 2 novembre"]}]},
+ {m:11,ar:"نوفمبر",fr:"Novembre",ev:[
+  {t:"nat",s:"2026-11-01",ar:["عيد الثورة","الأحد 1 نوفمبر"],fr:["Anniversaire de la Révolution","Dimanche 1er novembre"]}]},
+ {m:12,ar:"ديسمبر",fr:"Décembre",ev:[
+  {t:"exam",s:"2026-12-06",e:"2026-12-10",ar:["اختبارات الفصل الأول","6 ديسمبر – 10 ديسمبر"],fr:["Examens du 1er trimestre","Du 6 au 10 décembre"]},
+  {t:"hol",s:"2026-12-17",e:"2027-01-03",ar:["عطلة الشتاء","من مساء 17 ديسمبر إلى صباح 3 جانفي"],fr:["Vacances d'hiver","Du soir du 17 décembre au matin du 3 janvier"]}]},
+ {m:1,ar:"جانفي",fr:"Janvier",ev:[
+  {t:"nat",s:"2027-01-01",ar:["رأس السنة الميلادية","الجمعة 1 جانفي"],fr:["Jour de l'An","Vendredi 1er janvier"]},
+  {t:"nat",s:"2027-01-12",ar:["رأس السنة الأمازيغية يناير","الثلاثاء 12 جانفي"],fr:["Yennayer (Nouvel An amazigh)","Mardi 12 janvier"]}]},
+ {m:2,ar:"فيفري",fr:"Février",ev:[
+  {t:"rel",s:"2027-02-08",ar:["بداية رمضان (تقريبًا)","الاثنين 8 فيفري"],fr:["Début du Ramadan (approx.)","Lundi 8 février"]}]},
+ {m:3,ar:"مارس",fr:"Mars",ev:[
+  {t:"exam",s:"2027-03-02",e:"2027-03-08",ar:["اختبارات الفصل الثاني","أيام 2، 3، 4، 7 و8 مارس"],fr:["Examens du 2e trimestre","2, 3, 4, 7 et 8 mars"]},
+  {t:"rel",s:"2027-03-10",ar:["عيد الفطر (تقريبًا)","الأربعاء 10 مارس"],fr:["Aïd el-Fitr (approx.)","Mercredi 10 mars"]},
+  {t:"hol",s:"2027-03-18",e:"2027-04-04",ar:["عطلة الربيع","من مساء 18 مارس إلى صباح 4 أفريل"],fr:["Vacances de printemps","Du soir du 18 mars au matin du 4 avril"]}]},
+ {m:5,ar:"ماي",fr:"Mai",ev:[
+  {t:"nat",s:"2027-05-01",ar:["عيد العمال","السبت 1 ماي"],fr:["Fête du Travail","Samedi 1er mai"]},
+  {t:"exam",s:"2027-05-09",e:"2027-05-13",ar:["اختبارات الفصل الثالث: الثالثة ثانوي","9 ماي – 13 ماي"],fr:["Examens du 3e trimestre : 3e année secondaire","Du 9 au 13 mai"]},
+  {t:"exam",s:"2027-05-09",e:"2027-05-11",ar:["اختبارات الفصل الثالث: الرابعة متوسط","9 ماي – 11 ماي"],fr:["Examens du 3e trimestre : 4e année moyenne","Du 9 au 11 mai"]},
+  {t:"rel",s:"2027-05-17",ar:["عيد الأضحى (تقريبًا)","الاثنين 17 ماي"],fr:["Aïd el-Adha (approx.)","Lundi 17 mai"]},
+  {t:"exam",s:"2027-05-23",e:"2027-05-27",ar:["اختبارات الفصل الثالث: بقية المستويات","23 ماي – 27 ماي"],fr:["Examens du 3e trimestre : autres niveaux","Du 23 au 27 mai"]}]},
+ {m:6,ar:"جوان",fr:"Juin",ev:[
+  {t:"off",s:"2027-06-01",ar:["شهادة التعليم المتوسط BEM","أوائل جوان — يُعلَن عنها من الوزارة"],fr:["Brevet BEM","Début juin — date annoncée par le ministère"]},
+  {t:"rel",s:"2027-06-06",ar:["رأس السنة الهجرية (تقريبًا)","الأحد 6 جوان"],fr:["Nouvel An hégirien (approx.)","Dimanche 6 juin"]},
+  {t:"off",s:"2027-06-13",ar:["شهادة البكالوريا BAC","منتصف جوان — يُعلَن عنها من الوزارة"],fr:["Baccalauréat (BAC)","Mi-juin — date annoncée par le ministère"]}]},
+ {m:7,ar:"جويلية",fr:"Juillet",ev:[
+  {t:"nat",s:"2027-07-05",ar:["عيد الاستقلال","الاثنين 5 جويلية"],fr:["Fête de l'Indépendance","Lundi 5 juillet"]},
+  {t:"hol",s:"2027-07-08",ar:["العطلة الصيفية للأساتذة","من مساء الخميس 8 جويلية"],fr:["Congé d'été des enseignants","À partir du soir du jeudi 8 juillet"]}]}
+];
+const CAL={ar:{title:"روزنامة السنة الدراسية",season:"الموسم 2026 / 2027",range:"من سبتمبر إلى جويلية",
+  note:"مواعيد الدخول والعطل والاختبارات حسب رزنامة وزارة التربية الوطنية. الأعياد الدينية تقريبية وتتبع رؤية الهلال، ومواعيد BEM والبكالوريا تُعلنها الوزارة.",
+  share:"مشاركة الروزنامة (صورة)",left:(n,t)=>n===0?`اليوم يبدأ: ${t}`:`بقي ${n} ${n===1?"يوم":n===2?"يومان":n<=10?"أيام":"يومًا"} على ${t}`,inn:t=>`نحن الآن في: ${t}`},
+ fr:{title:"Calendrier de l'année scolaire",season:"Saison 2026 / 2027",range:"De septembre à juillet",
+  note:"Rentrées, vacances et examens selon le calendrier du ministère de l'Éducation nationale. Les fêtes religieuses sont approximatives (observation du croissant). Les dates du BEM et du BAC sont annoncées par le ministère.",
+  share:"Partager le calendrier (image)",left:(n,t)=>n===0?`Commence aujourd'hui : ${t}`:`Plus que ${n} jour${n>1?"s":""} avant : ${t}`,inn:t=>`En cours : ${t}`}};
+let calLang="ar";
+function nextHoliday(){
+  const now=new Date(), list=[];
+  MONTHS.forEach(m=>m.ev.filter(e=>e.t==="hol").forEach(e=>list.push(e)));
+  list.sort((a,b)=>a.s<b.s?-1:1);
+  for(const e of list){
+    const st=new Date(e.s+"T23:59:00"), en=e.e?new Date(e.e+"T08:00:00"):st;
+    if(now>=st&&now<=en) return {e,inside:true};
+    if(now<st){const d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),d1=new Date(e.s+"T00:00:00");return {e,days:Math.round((d1-d0)/864e5)};}
+  }
+  return null;
+}
+function renderCal(){
+  const c=CAL[calLang],l=calLang,nh=nextHoliday();
+  let ct=""; if(nh) ct=`<div class="count">${nh.inside?c.inn(nh.e[l][0]):c.left(nh.days,nh.e[l][0])}</div>`;
+  document.getElementById("calBody").innerHTML=`<div class="cal-top" dir="${l==="fr"?"ltr":"rtl"}"><h2>${c.title}</h2><small>${c.season} · ${c.range}</small>${ct}</div>
+   <div class="legend" dir="${l==="fr"?"ltr":"rtl"}">${Object.values(TYPES).map(t=>`<span><i style="background:${t.c}"></i>${t[l]}</span>`).join("")}</div>
+   ${MONTHS.map(m=>`<div class="card mon" dir="${l==="fr"?"ltr":"rtl"}"><h4>${m[l]}</h4>${m.ev.map(e=>`<div class="ev"><i style="background:${TYPES[e.t].c}"></i><div><b>${e[l][0]}</b><span>${e[l][1]}</span></div></div>`).join("")}</div>`).join("")}
+   <p class="note" dir="${l==="fr"?"ltr":"rtl"}">${c.note}</p>
+   <div class="row"><button class="btn" onclick="shareCal()">${c.share}</button></div>`;
+}
+document.getElementById("calSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;calLang=b.dataset.l;document.querySelectorAll("#calSeg button").forEach(x=>x.classList.toggle("on",x===b));renderCal();});
+
+async function shareCal(){
+  const l=calLang,c=CAL[l],rtl=l==="fr"?false:true,F="Cairo,'Segoe UI',Tahoma,sans-serif",W=1080,PAD=56;
+  if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+  const cv=document.createElement("canvas"),x=cv.getContext("2d");
+  // قياس الارتفاع
+  const H0=300,monH=m=>76+m.ev.length*84, total=H0+MONTHS.reduce((a,m)=>a+monH(m)+22,0)+110;
+  cv.width=W;cv.height=total;
+  x.fillStyle="#eef2f9";x.fillRect(0,0,W,total);
+  const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#14275f");g.addColorStop(1,"#2563eb");x.fillStyle=g;x.fillRect(0,0,W,H0-26);
+  x.direction=rtl?"rtl":"ltr";x.textBaseline="alphabetic";const ax=rtl?W-PAD:PAD;x.textAlign=rtl?"right":"left";
+  x.fillStyle="#fff";x.font="900 62px "+F;x.fillText(c.title,ax,104);
+  x.font="700 34px "+F;x.globalAlpha=.9;x.fillText(c.season+" · "+c.range,ax,160);x.globalAlpha=1;
+  // دليل الألوان (ثلاثة في كل صف)
+  { const items=Object.values(TYPES),colW=(W-2*PAD)/3; x.font="700 24px "+F;
+    items.forEach((t,i)=>{const col=i%3,row=Math.floor(i/3),cx=rtl?W-PAD-col*colW:PAD+col*colW,cy=204+row*40;
+      x.fillStyle=t.c;x.fillRect(rtl?cx-18:cx,cy-18,18,18);x.fillStyle="#fff";x.fillText(t[l],rtl?cx-28:cx+28,cy,colW-44);}); }
+  let y=H0;
+  MONTHS.forEach(m=>{
+    const h=monH(m);x.fillStyle="#fff";x.beginPath();x.roundRect?x.roundRect(PAD-16,y,W-2*PAD+32,h,26):x.rect(PAD-16,y,W-2*PAD+32,h);x.fill();
+    x.fillStyle="#14275f";x.textAlign=rtl?"right":"left";x.font="900 40px "+F;x.fillText(m[l],ax,y+52);
+    let ey=y+76;
+    m.ev.forEach(e=>{
+      x.fillStyle=TYPES[e.t].c;x.fillRect(rtl?ax-8:ax,ey+4,8,62);
+      const tx=rtl?ax-28:ax+28;x.fillStyle="#0f172a";x.font="800 31px "+F;x.fillText(e[l][0],tx,ey+30,W-2*PAD-60);
+      x.fillStyle="#64748b";x.font="600 25px "+F;x.fillText(e[l][1],tx,ey+62,W-2*PAD-60);ey+=84;});
+    y+=h+22;});
+  x.fillStyle="#64748b";x.textAlign="center";x.font="600 22px "+F;x.fillText("Kanashi · كناشي",W/2,y+34);
+  cv.toBlob(async b=>{
+    const file=new File([b],"calendar-2026-2027-"+l+".png",{type:"image/png"});
+    try{ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:c.title});return;} }catch(e){ if(e&&e.name==="AbortError")return; }
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  },"image/png");
+}
+
+function showTab(w){
+  document.getElementById("paneDocs").style.display=w==="docs"?"":"none";
+  document.getElementById("paneCal").style.display=w==="cal"?"":"none";
+  document.getElementById("tabDocs").classList.toggle("on",w==="docs");document.getElementById("tabCal").classList.toggle("on",w==="cal");
+  if(w==="cal") renderCal();
+  try{localStorage.setItem("kanashi_docs_tab",w);}catch(e){}
+}
+renderList();
+try{ if(location.hash==="#cal"||localStorage.getItem("kanashi_docs_tab")==="cal") showTab("cal"); }catch(e){}
+</script>
+<script src="pwa.js" defer></script>
+</body>
+</html>
