@@ -2,50 +2,139 @@
    license.js — تخزين حالة الاشتراك في IndexedDB (قاعدة منفصلة kanashi_license)
    حتى يعمل التطبيق دون إنترنت بعد التحقق الأول من الكود.
    ============================================================ */
+/* درع localStorage: إن حجب المتصفح التخزين (تصفح خاص، متصفح مدمج، إعدادات صارمة) تعمل الصفحات بنسخة مؤقتة
+   في الذاكرة بدل أن تنهار عند أول قراءة. يُحمَّل هذا الملف أولًا في كل الصفحات. */
+(function () {
+  try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); return; } catch (e) {}
+  try {
+    var m = {};
+    var fake = {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; },
+      setItem: function (k, v) { m[k] = String(v); },
+      removeItem: function (k) { delete m[k]; },
+      clear: function () { m = {}; },
+      key: function (i) { return Object.keys(m)[i] || null; },
+      get length() { return Object.keys(m).length; }
+    };
+    Object.defineProperty(window, "localStorage", { configurable: true, get: function () { return fake; } });
+    window.__lsFake = true;                       // نسخة مؤقتة: لا تُحسب حفظًا دائمًا
+  } catch (e) {}
+})();
+
 (function () {
   const DB_NAME = "kanashi_license", STORE = "kv";
 
+  /* ───── تخزين متين: IndexedDB أولًا، ونسخة مرآة في localStorage، ثم الذاكرة ─────
+     لا ترمي هذه الدوال خطأً ولا تتعلق أبدًا: إن تعطّل IndexedDB (ذاكرة ممتلئة، بيانات تالفة،
+     تصفح خاص، قاعدة محجوبة بتبويب آخر) يستمر الاشتراك في العمل من النسخة المرآة. */
+  const APP_VERSION = "2026.12.16";
+  const MIRROR = "kanashi_lic_";
+  const mem = {};                       // آخر قيمة في هذه الجلسة
+  const state = { idb: "unknown", idbError: "", ls: "unknown" };
+  const IDB_TIMEOUT = 3500;
+
   function open() {
     return new Promise((resolve, reject) => {
-      if (!window.indexedDB) return reject(new Error("no-idb"));
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      let done = false;
+      const fin = (fn, v) => { if (done) return; done = true; clearTimeout(t); fn(v); };
+      const t = setTimeout(() => fin(reject, new Error("idb-timeout")), IDB_TIMEOUT);
+      try {
+        if (!window.indexedDB) return fin(reject, new Error("no-idb"));
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => { try { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE); } catch (e) {} };
+        req.onsuccess = () => {
+          const db = req.result;
+          db.onversionchange = () => { try { db.close(); } catch (e) {} };   // لا نحجب تبويبًا آخر
+          if (done) { try { db.close(); } catch (e) {} return; }
+          if (!db.objectStoreNames.contains(STORE)) { try { db.close(); } catch (e) {} return fin(reject, new Error("no-store")); }
+          fin(resolve, db);
+        };
+        req.onerror = () => fin(reject, req.error || new Error("idb-open-error"));
+        req.onblocked = () => fin(reject, new Error("idb-blocked"));
+      } catch (e) { fin(reject, e); }
     });
   }
-  async function get(key) {
-    try {
-      const db = await open();
-      return await new Promise(res => {
-        const r = db.transaction(STORE).objectStore(STORE).get(key);
-        r.onsuccess = () => res(r.result || null);
-        r.onerror = () => res(null);
-      });
-    } catch (e) { return null; }
+  function lsGet(key) {
+    if (window.__lsFake) { state.ls = "error"; return null; }
+    try { const v = localStorage.getItem(MIRROR + key); state.ls = "ok"; return v ? JSON.parse(v) : null; }
+    catch (e) { state.ls = "error"; return null; }
   }
-  async function set(key, value) {
+  function lsSet(key, value) {
+    if (window.__lsFake) { state.ls = "error"; return false; }
+    try { localStorage.setItem(MIRROR + key, JSON.stringify(value)); state.ls = "ok"; return true; }
+    catch (e) { state.ls = "error"; return false; }
+  }
+  function lsDel(key) { try { localStorage.removeItem(MIRROR + key); } catch (e) {} }
+
+  async function idbGet(key) {
+    const db = await open();
     try {
-      const db = await open();
-      return await new Promise(res => {
+      return await new Promise((res, rej) => {
+        const r = db.transaction(STORE).objectStore(STORE).get(key);
+        r.onsuccess = () => res(r.result === undefined ? null : r.result);
+        r.onerror = () => rej(r.error || new Error("idb-read-error"));
+      });
+    } finally { try { db.close(); } catch (e) {} }
+  }
+  async function idbSet(key, value) {
+    const db = await open();
+    try {
+      return await new Promise((res, rej) => {
         const tx = db.transaction(STORE, "readwrite");
         tx.objectStore(STORE).put(value, key);
         tx.oncomplete = () => res(true);
-        tx.onerror = () => res(false);
+        tx.onerror = () => rej(tx.error || new Error("idb-write-error"));
+        tx.onabort = () => rej(tx.error || new Error("idb-write-abort"));
       });
-    } catch (e) { return false; }
+    } finally { try { db.close(); } catch (e) {} }
   }
-  async function del(key) {
+  async function idbDel(key) {
+    const db = await open();
     try {
-      const db = await open();
-      return await new Promise(res => {
+      return await new Promise((res, rej) => {
         const tx = db.transaction(STORE, "readwrite");
         tx.objectStore(STORE).delete(key);
         tx.oncomplete = () => res(true);
-        tx.onerror = () => res(false);
+        tx.onerror = () => rej(tx.error || new Error("idb-delete-error"));
       });
-    } catch (e) { return false; }
+    } finally { try { db.close(); } catch (e) {} }
   }
+  const note = e => { state.idb = "error"; state.idbError = (e && (e.name || e.message)) || String(e); };
+
+  // قراءة فورية من النسخة المرآة (للحارس): لا تنتظر IndexedDB
+  function peek(key) { return lsGet(key) || mem[key] || null; }
+  async function get(key) {
+    let v = null;
+    try { v = await idbGet(key); state.idb = "ok"; } catch (e) { note(e); }
+    if (v == null) v = lsGet(key);                 // المرآة تنقذ الاشتراك إن غاب السجل أو تعطل IndexedDB
+    if (v == null) v = mem[key] || null;
+    if (v != null) mem[key] = v;
+    return v;
+  }
+  async function set(key, value) {
+    mem[key] = value;
+    const l = lsSet(key, value);
+    let ok = false;
+    try { ok = await idbSet(key, value); state.idb = "ok"; } catch (e) { note(e); }
+    return !!(ok || l);                            // true إن حُفظ في مكان دائم واحد على الأقل
+  }
+  async function del(key) {
+    delete mem[key]; lsDel(key);
+    try { await idbDel(key); } catch (e) { note(e); }
+    return true;
+  }
+  // حالة التخزين للتشخيص
+  async function diagnose() {
+    const out = { online: navigator.onLine !== false, idbApi: !!window.indexedDB, idb: "؟", idbError: "", ls: "؟", quota: "؟", sw: "؟", persisted: "؟" };
+    try { const db = await open(); db.close(); out.idb = "يعمل"; } catch (e) { out.idb = "معطّل"; out.idbError = (e && (e.name || e.message)) || String(e); }
+    try { localStorage.setItem("kanashi_diag", "1"); localStorage.removeItem("kanashi_diag"); out.ls = "يعمل"; } catch (e) { out.ls = "معطّل"; }
+    try { if (navigator.storage && navigator.storage.estimate) { const q = await navigator.storage.estimate(); out.quota = Math.round((q.usage || 0) / 1048576) + " MB من " + Math.round((q.quota || 0) / 1048576) + " MB"; } } catch (e) {}
+    try { if (navigator.storage && navigator.storage.persisted) out.persisted = (await navigator.storage.persisted()) ? "نعم" : "لا"; } catch (e) {}
+    try { out.sw = ("serviceWorker" in navigator) ? ((await navigator.serviceWorker.getRegistrations()).length ? "مفعّل" : "غير مسجّل") : "غير مدعوم"; } catch (e) {}
+    return out;
+  }
+  // طلب تخزين دائم كي لا يمسح المتصفح بيانات التطبيق عند امتلاء الذاكرة
+  function persist() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
 
   /* ───── تطبيع تاريخ الانتهاء: يدعم الكودات العادية وكودات مدى الحياة بأي صيغة ─────
      الكود العادي: رقم (مللي ثانية، أو ثوانٍ، أو نص رقمي، أو تاريخ ISO).
@@ -135,5 +224,5 @@
     return Math.max(1, Math.floor(ms / 60000)) + " دقيقة";
   }
 
-  window.KLicense = { get, set, del, fmtRemaining, recordPlan, getPlan, refreshPlan, norm: normExpiry, recordExpiry, LIFETIME, isLifetime: v => normExpiry(v) >= LIFETIME };
+  window.KLicense = { get, set, del, peek, diagnose, persist, state, version: APP_VERSION, fmtRemaining, recordPlan, getPlan, refreshPlan, norm: normExpiry, recordExpiry, LIFETIME, isLifetime: v => normExpiry(v) >= LIFETIME };
 })();

@@ -463,6 +463,10 @@
                 <span>تواصل مع المطور للحصول على كودك</span>
             </div>
         </a>
+        <div style="text-align:center;margin-top:14px">
+            <a href="#" onclick="runDiag();return false" style="font-size:.82rem;color:#64748b;text-decoration:underline">تعذّر الدخول؟ تشخيص المشكلة</a>
+        </div>
+        <pre id="diagBox" dir="rtl" style="display:none;margin-top:10px;background:#f1f5f9;border-radius:10px;padding:12px;font:.8rem/1.9 inherit;white-space:pre-wrap;text-align:right;color:#334155"></pre>
     </div>
 </div>
 
@@ -504,6 +508,39 @@
         return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
     }
     const isOnline = () => navigator.onLine !== false;
+
+    /* تصنيف الخطأ: خادم رفض الطلب / لا شبكة / مشكلة في تخزين الهاتف */
+    function errKind(e) {
+        const m = String((e && (e.code || e.name)) || "") + " " + String((e && e.message) || e || "");
+        if (/permission[_ -]?denied/i.test(m)) return "rules";
+        if (/idb|indexeddb|quota|storage|backing store|unknownerror|invalidstate|versionerror|securityerror/i.test(m)) return "storage";
+        return "net";
+    }
+    function errMsg(e) {
+        const k = errKind(e);
+        let det = (e && (e.code || (e.name && e.name !== "Error" ? e.name : "") || e.message)) || "";
+        det = String(det).slice(0, 60).replace(/[<>&]/g, "");
+        const d = det ? ' <small style="opacity:.7;display:block;direction:ltr">' + det + '</small>' : '';
+        if (k === "rules") return '<i class="fas fa-lock"></i> الخادم رفض الطلب. أبلغ المطور.' + d;
+        if (k === "storage") return '<i class="fas fa-database"></i> تعذّر الحفظ على هاتفك (الذاكرة ممتلئة أو المتصفح معطّل). فرّغ مساحة أو افتح الصفحة من Chrome ثم أعد المحاولة.' + d;
+        return '<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.' + d;
+    }
+    window.runDiag = async function () {
+        const box = $("diagBox"); box.style.display = "block"; box.textContent = "جارٍ الفحص...";
+        const d = await KLicense.diagnose();
+        let fbs = "؟";
+        try { await withTimeout(fb(), 6000); fbs = "تم تحميل مكتبة الخادم"; } catch (e) { fbs = "تعذّر تحميل مكتبة الخادم (" + ((e && (e.message || e.name)) || "؟") + ")"; }
+        box.textContent =
+            "نسخة الملفات: " + (KLicense.version || "قديمة") + "\n" +
+            "الإنترنت: " + (d.online ? "متصل" : "غير متصل") + "\n" +
+            "تخزين IndexedDB: " + d.idb + (d.idbError ? " (" + d.idbError + ")" : "") + "\n" +
+            "تخزين localStorage: " + d.ls + "\n" +
+            "المساحة المستعملة: " + d.quota + "\n" +
+            "تخزين دائم: " + d.persisted + "\n" +
+            "ملفات العمل دون إنترنت: " + d.sw + "\n" +
+            "الخادم: " + fbs + "\n\n" +
+            "أرسل لقطة لهذه النتيجة إلى المطور.";
+    };
 
     /* ========== بصمة الجهاز (للتجربة المجانية) ========== */
     function getDeviceFingerprint() {
@@ -568,7 +605,8 @@
     /* ========== حفظ/تحديث سجل الاشتراك ========== */
     async function saveLicense(code, expiresAt, plan) {
         const now = Date.now();
-        await KLicense.set("license", { code, expiresAt, plan: plan || "teacher", verifiedAt: now, lastSeen: now });
+        const saved = await KLicense.set("license", { code, expiresAt, plan: plan || "teacher", verifiedAt: now, lastSeen: now });
+        if (!saved) throw new Error("storage-unavailable");   // لا مكان يحفظ الاشتراك: لا نوهم المستخدم بالنجاح
         try { localStorage.setItem("kanashi_code", code); } catch (e) {}   // توافق مع النسخ السابقة
     }
     async function touchLastSeen(rec) {
@@ -675,18 +713,19 @@
         }
         $("loading").style.display = "block";
         $("btnLogin").disabled = true;
+        let r = null;
+        try { r = await fetchLicense(code); }
+        catch (e) { showLogin(errMsg(e)); $("btnLogin").disabled = false; $("loading").style.display = "none"; return; }
         try {
-            const r = await fetchLicense(code);
             if (r.status === 'valid') {
                 await saveLicense(code, r.expiresAt, r.plan);
-                const rec = await KLicense.get("license");
                 showSuccess({ title: "تم التحقق بنجاح!", sub: "جارٍ تحويلك إلى التطبيق...", remainingText: KLicense.fmtRemaining(r.expiresAt - Date.now()), synced: true });
                 scheduleRedirect();
             } else {
                 showLogin('<i class="fas fa-times-circle"></i> الكود خاطئ أو منتهي الصلاحية.');
             }
         } catch (e) {
-            showLogin('<i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.');
+            showLogin(errMsg(e));
         }
         $("btnLogin").disabled = false;
         $("loading").style.display = "none";
@@ -727,9 +766,9 @@
         const wd = setTimeout(() => {
             if ($("successScreen").style.display !== "block") showLogin('<i class="fas fa-exclamation-triangle"></i> تأخر التحقق. أدخل كودك أو حاول مجددًا.');
         }, 15000);
-        init().then(() => clearTimeout(wd)).catch(() => { clearTimeout(wd); showLogin('<i class="fas fa-exclamation-triangle"></i> حدث خطأ غير متوقع. أدخل كودك للمتابعة.'); });
+        init().then(() => clearTimeout(wd)).catch((e) => { clearTimeout(wd); showLogin(errMsg(e)); });
     }
-    window.onload = safeInit;
+    window.onload = () => { try { KLicense.persist(); } catch (e) {} safeInit(); };
 </script>
 </body>
 </html>

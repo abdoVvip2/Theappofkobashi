@@ -9,7 +9,7 @@
   function allow() { if (done) return; done = true; de.style.visibility = ""; }
   (async function () {
     try {
-      var now = Date.now(), rec = await KLicense.get("license");
+      var now = Date.now(), rec = (KLicense.peek ? KLicense.peek("license") : null) || await KLicense.get("license");   // المرآة أولًا: لا انتظار إن تعثّر IndexedDB
       if (rec) {
         var exp = KLicense.norm(rec.expiresAt);
         var back = rec.lastSeen && now < rec.lastSeen - TOL;          // الساعة رُجِّعت إلى الوراء
@@ -19,7 +19,7 @@
         }
         return deny();
       }
-      var tr = await KLicense.get("trial");
+      var tr = (KLicense.peek ? KLicense.peek("trial") : null) || await KLicense.get("trial");
       if (tr && Number(tr.expiresAt) > now) return allow();
       deny();
     } catch (e) { deny(); }
