@@ -653,8 +653,8 @@
             <div class="icon-wrap"><i class="fas fa-cloud-arrow-up"></i></div>
             <span>نسخ احتياطي</span>
         </a>
-        <a href="https://t.me/+213794718092" target="_blank" rel="noopener" class="grid-item item-pink">
-            <div class="icon-wrap"><i class="fab fa-telegram-plane"></i></div>
+        <a href="https://wa.me/213794718092" target="_blank" rel="noopener" onclick="return kContact(event)" class="grid-item item-pink">
+            <div class="icon-wrap"><i class="fab fa-whatsapp"></i></div>
             <span>تواصل مع المطور</span>
         </a>
     </div>
@@ -670,7 +670,7 @@
         <i class="fas fa-pen edit-hint"></i>
     </div>
 
-    <a class="dev-link" href="https://t.me/+213794718092" target="_blank" rel="noopener"><i class="fab fa-telegram"></i> تواصل مع المطور</a>
+    <a class="dev-link" href="https://wa.me/213794718092" target="_blank" rel="noopener" onclick="return kContact(event)"><i class="fab fa-whatsapp"></i> تواصل مع المطور</a>
     <a class="dev-link" href="#" onclick="KDemo.enable();return false;"><i class="fas fa-flask" style="color:#f59e0b"></i> جرّب التطبيق ببيانات تجريبية</a>
 
 </div>
@@ -1108,7 +1108,7 @@
     } catch(e) {}
 })();
 function centerLocked() {
-    if (confirm("ميزات المراكز والمدارس (المعلمون والرواتب، القاعات والجدول، لوحة المدير، أولياء الأمور) متاحة باشتراك خاص بالمراكز.\nهل تريد التواصل مع المطور للحصول عليه؟")) window.open("https://t.me/+213794718092", "_blank");
+    if (confirm("ميزات المراكز والمدارس (المعلمون والرواتب، القاعات والجدول، لوحة المدير، أولياء الأمور) متاحة باشتراك خاص بالمراكز.\nهل تريد التواصل مع المطور للحصول عليه؟")) kContact();
 }
 // 4) تثبيت التطبيق
 document.addEventListener("kanashi-installable", () => { document.getElementById("stInstall").style.display = "flex"; });
@@ -1116,6 +1116,7 @@ document.addEventListener("kanashi-installed",  () => { document.getElementById(
 function installApp(){ if (window.kanashiInstall) window.kanashiInstall(); }
 </script>
 <script src="receipts.js"></script>
+<script src="contact.js"></script>
 <script src="pwa.js" defer></script>
 </body>
 </html>
