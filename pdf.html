@@ -196,7 +196,7 @@
         container.innerHTML = "";
 
         if (groups.length === 0) {
-            container.innerHTML = `<div class="no-data"><div class="icon">📂</div><p>لا توجد أفواج مسجلة حالياً.</p></div>`;
+            container.innerHTML = `<div class="no-data"><div class="icon"><i class="fas fa-folder-open"></i></div><p>لا توجد أفواج مسجلة حالياً.</p></div>`;
             return;
         }
 
@@ -233,9 +233,9 @@
 
             groupDiv.innerHTML = `
                 <div class="group-info">
-                    <h3>📖 ${g.name}</h3>
+                    <h3><i class="fas fa-book-open"></i> ${g.name}</h3>
                     <div class="group-meta">
-                        <span class="meta-badge">👥 ${lat(gSt.length)} تلميذ</span>
+                        <span class="meta-badge"><i class="fas fa-users"></i> ${lat(gSt.length)} تلميذ</span>
                         <span class="meta-badge">${lat(maxSess)} حصص</span>
                     </div>
                 </div>

@@ -317,7 +317,7 @@
         <input type="text"   id="name"  class="inp" placeholder="الاسم الكامل">
         <input type="number" id="phone" class="inp" placeholder="رقم هاتف ولي الأمر (اختياري)">
         <select id="group" class="inp"></select>
-        <button class="btn-submit" onclick="save()">💾 حفظ التلميذ</button>
+        <button class="btn-submit" onclick="save()"><i class="fas fa-floppy-disk"></i> حفظ التلميذ</button>
         <button class="btn-cancel" onclick="closeModal()">إلغاء</button>
     </div>
 </div>
@@ -590,8 +590,8 @@ function renderCycleCard(cycle) {
             <span class="cycle-badge ${badge.cls}">${badge.txt}</span>
         </div>
         <div style="padding:6px 14px 8px; display:flex; gap:16px; font-size:0.76rem; color:var(--slate); flex-wrap:wrap; border-bottom:1px solid #f1f5f9;">
-            <span>📅 بداية: <b style="color:var(--dark);">${startStr}</b></span>
-            <span>📅 نهاية: <b style="color:var(--dark);">${endStr}</b></span>
+            <span><i class="fas fa-calendar-day"></i> بداية: <b style="color:var(--dark);">${startStr}</b></span>
+            <span><i class="fas fa-calendar-check"></i> نهاية: <b style="color:var(--dark);">${endStr}</b></span>
         </div>
         <div class="sessions-grid">${boxes}</div>
         ${summaryParts.length ? `<div style="padding:0 14px 10px; font-size:0.82rem; display:flex; gap:14px; flex-wrap:wrap;">${summaryParts.join('')}</div>` : ''}

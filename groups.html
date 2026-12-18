@@ -321,18 +321,19 @@
             margin-top: 5px; display: block;
         }
     </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
 
 <div class="app-wrapper">
 
     <div class="page-header">
-        <span style="font-size:1.5rem;">📚</span>
+        <i class="fas fa-layer-group" style="font-size:1.4rem;"></i>
         <h2>إدارة الأفواج والربط</h2>
     </div>
 
     <div class="dash-header">
-        <h4>📊 إحصائيات النظام</h4>
+        <h4><i class="fas fa-chart-pie"></i> إحصائيات النظام</h4>
         <div class="stat-grid">
             <div class="stat-card">
                 <small>إجمالي الأفواج</small>
@@ -368,7 +369,7 @@
 
         <!-- جدول الأيام والأوقات -->
         <div class="schedule-section">
-            <label>📅 الأيام والأوقات:</label>
+            <label><i class="fas fa-calendar-alt"></i> الأيام والأوقات:</label>
 
             <label class="show-endtime-toggle">
                 <input type="checkbox" id="toggle-endtime" onchange="toggleEndTimeColumns()">
@@ -386,7 +387,7 @@
             <button class="btn-add-row" onclick="addScheduleRow()">+ إضافة يوم آخر</button>
         </div>
 
-        <button class="btn-main" onclick="saveGroup()">💾 حفظ الفوج</button>
+        <button class="btn-main" onclick="saveGroup()"><i class="fas fa-floppy-disk"></i> حفظ الفوج</button>
         <button class="btn-cancel" onclick="closeAllModals()">إلغاء</button>
     </div>
 </div>
@@ -394,9 +395,9 @@
 <!-- ── مودال ربط التلاميذ ── -->
 <div id="link-student-modal" class="modal-overlay" onclick="closeAllModals()">
     <div class="modal-content" onclick="event.stopPropagation()">
-        <h3>➕ إضافة تلميذ للفوج</h3>
+        <h3><i class="fas fa-user-plus"></i> إضافة تلميذ للفوج</h3>
         <input type="hidden" id="target-group-name">
-        <input type="text" id="search-student" class="inp" placeholder="🔍 ابحث عن اسم..." oninput="renderAvailableStudents()">
+        <input type="text" id="search-student" class="inp" placeholder="ابحث عن اسم..." oninput="renderAvailableStudents()">
         <div id="available-students" style="margin-top:12px; max-height:300px; overflow-y:auto;"></div>
         <button class="btn-cancel" onclick="closeAllModals()">إغلاق</button>
     </div>
@@ -666,12 +667,12 @@
     async function renderMembers(groupName) {
         const allSt = await getAll(STORE_STUDENTS);
         const students = allSt.filter(s => s.group === groupName);
-        document.getElementById('view-group-title').innerText = `👥 تلاميذ ${groupName}`;
+        document.getElementById('view-group-title').innerText = `تلاميذ ${groupName}`;
         document.getElementById('members-area').innerHTML = students.length
             ? students.map(s => `
                 <div class="student-row">
                     <b style="font-weight:700;">${s.name}</b>
-                    <button class="btn-icon btn-del" data-g="${esc(groupName)}" onclick="removeFromGroup(${s.id}, this.dataset.g)" style="padding:8px; font-size:1em;">🗑️</button>
+                    <button class="btn-icon btn-del" data-g="${esc(groupName)}" onclick="removeFromGroup(${s.id}, this.dataset.g)" style="padding:8px; font-size:1em;"><i class="fas fa-trash"></i></button>
                 </div>`).join("")
             : "<p style='text-align:center;padding:24px;color:var(--slate);font-weight:600;'>لا يوجد تلاميذ في هذا الفوج.</p>";
         document.getElementById('view-members-modal').style.display = 'flex';
@@ -710,7 +711,7 @@
                 schedule.map(s => {
                     const timeStr = fmtTime(s.time);
                     const endStr  = s.endTime ? fmtTime(s.endTime) : '';
-                    return `<span class="schedule-tag">📅 ${s.day}&nbsp; 🕐 <span dir="ltr" style="unicode-bidi:isolate">${timeStr}${endStr ? `<span class="end-sep"> → </span><span class="end-t">${endStr}</span>` : ''}</span></span>`;
+                    return `<span class="schedule-tag"><i class="fas fa-calendar-day"></i> ${s.day}&nbsp; <i class="fas fa-clock"></i> <span dir="ltr" style="unicode-bidi:isolate">${timeStr}${endStr ? `<span class="end-sep"> → </span><span class="end-t">${endStr}</span>` : ''}</span></span>`;
                 }).join('') + `</div>`;
 
             const priceStr  = latinNums(g.price);
@@ -720,22 +721,22 @@
             return `
             <div class="group-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <h3 class="group-title">📖 ${g.name}</h3>
+                    <h3 class="group-title"><i class="fas fa-book-open"></i> ${g.name}</h3>
                     <span class="sessions-badge">${sessStr} حصص</span>
                 </div>
                 ${scheduleHTML}
                 <div class="group-info-grid">
-                    <div class="info-item">💰 <span>${priceStr}</span> دج</div>
-                    <div class="info-item">👥 <span>${membersStr}</span> تلاميذ</div>
+                    <div class="info-item"><i class="fas fa-coins"></i> <span>${priceStr}</span> دج</div>
+                    <div class="info-item"><i class="fas fa-users"></i> <span>${membersStr}</span> تلاميذ</div>
                 </div>
                 <div class="action-grid">
-                    <button class="btn-icon btn-view" data-g="${esc(g.name)}" onclick="renderMembers(this.dataset.g)" title="عرض التلاميذ">📋</button>
-                    <button class="btn-icon btn-link" data-g="${esc(g.name)}" onclick="openLinkModal(this.dataset.g)" title="ربط تلميذ">➕</button>
-                    <button class="btn-icon btn-edit" onclick="openGroupModal(${g.id})" title="تعديل">✏️</button>
-                    <button class="btn-icon btn-del"  onclick="deleteGroup(${g.id})" title="حذف">🗑️</button>
+                    <button class="btn-icon btn-view" data-g="${esc(g.name)}" onclick="renderMembers(this.dataset.g)" title="عرض التلاميذ"><i class="fas fa-list"></i></button>
+                    <button class="btn-icon btn-link" data-g="${esc(g.name)}" onclick="openLinkModal(this.dataset.g)" title="ربط تلميذ"><i class="fas fa-user-plus"></i></button>
+                    <button class="btn-icon btn-edit" onclick="openGroupModal(${g.id})" title="تعديل"><i class="fas fa-pen"></i></button>
+                    <button class="btn-icon btn-del"  onclick="deleteGroup(${g.id})" title="حذف"><i class="fas fa-trash"></i></button>
                 </div>
             </div>`;
-        }).join("") : `<div class="empty-state"><div class="icon">📂</div><p>لا توجد أفواج بعد.<br>اضغط + لإضافة فوج جديد</p></div>`;
+        }).join("") : `<div class="empty-state"><div class="icon"><i class="fas fa-folder-open"></i></div><p>لا توجد أفواج بعد.<br>اضغط + لإضافة فوج جديد</p></div>`;
 
         document.getElementById('total-groups-count').innerText   = latinNums(groups.length);
         document.getElementById('total-linked-students').innerText = latinNums(linkedCount);

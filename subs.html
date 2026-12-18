@@ -194,10 +194,10 @@
 <!-- Modal التجديد -->
 <div id="renew-modal" class="modal-overlay">
     <div class="modal-content">
-        <h3>🔄 تجديد الاشتراك</h3>
+        <h3><i class="fas fa-rotate"></i> تجديد الاشتراك</h3>
         <p id="renew-text">انتهت الحصص، اختر طريقة الدفع:</p>
-        <button class="modal-btn" style="background:var(--green);" onclick="processRenewal(true)">✅ دفع مقدماً (نقداً)</button>
-        <button class="modal-btn" style="background:var(--red);" onclick="processRenewal(false)">🔴 قيد كدين (حصة بحصة)</button>
+        <button class="modal-btn" style="background:var(--green);" onclick="processRenewal(true)"><i class="fas fa-circle-check"></i> دفع مقدماً (نقداً)</button>
+        <button class="modal-btn" style="background:var(--red);" onclick="processRenewal(false)"><i class="fas fa-hourglass-half"></i> قيد كدين (حصة بحصة)</button>
         <button class="modal-btn" style="background:var(--slate);" onclick="closeModal('renew-modal')">إلغاء</button>
     </div>
 </div>
@@ -205,10 +205,10 @@
 <!-- Modal أول حصة -->
 <div id="first-session-modal" class="modal-overlay">
     <div class="modal-content">
-        <h3>🎓 أول حصة</h3>
+        <h3><i class="fas fa-graduation-cap"></i> أول حصة</h3>
         <p>هل دفع التلميذ مقدماً أم بالدين؟</p>
-        <button class="modal-btn" style="background:var(--green);" onclick="processFirstSession(true)">✅ دفع مقدماً (نقداً)</button>
-        <button class="modal-btn" style="background:var(--red);" onclick="processFirstSession(false)">🔴 قيد كدين (حصة بحصة)</button>
+        <button class="modal-btn" style="background:var(--green);" onclick="processFirstSession(true)"><i class="fas fa-circle-check"></i> دفع مقدماً (نقداً)</button>
+        <button class="modal-btn" style="background:var(--red);" onclick="processFirstSession(false)"><i class="fas fa-hourglass-half"></i> قيد كدين (حصة بحصة)</button>
         <button class="modal-btn" style="background:var(--slate);" onclick="closeModal('first-session-modal')">إلغاء</button>
     </div>
 </div>
@@ -330,8 +330,8 @@
                         <button class="btn-act" style="background:var(--green);" onclick="mark(${s.id}, ${g.id}, 'present')">حاضر</button>
                         <button class="btn-act" style="background:var(--red);"   onclick="mark(${s.id}, ${g.id}, 'absent')">غائب</button>
                         <button class="btn-act" style="background:var(--slate);" onclick="undo(${s.id}, ${g.id})">تراجع</button>
-                        ${isD ? `<button class="btn-act btn-absent-free" onclick="markAbsentFree(${s.id}, ${g.id})">🟠 غائب بدون دين</button>` : ''}
-                        ${isD ? `<button class="btn-act btn-pay" onclick="payDebt(${s.id})">💵 تسوية الدين</button>` : ''}
+                        ${isD ? `<button class="btn-act btn-absent-free" onclick="markAbsentFree(${s.id}, ${g.id})"><i class="fas fa-user-slash"></i> غائب بدون دين</button>` : ''}
+                        ${isD ? `<button class="btn-act btn-pay" onclick="payDebt(${s.id})"><i class="fas fa-hand-holding-dollar"></i> تسوية الدين</button>` : ''}
                     </div>
                 </div>`;
             }).join("") || "<p style='text-align:center; padding:16px; color:var(--slate); font-weight:600;'>لا تلاميذ في هذا الفوج</p>";

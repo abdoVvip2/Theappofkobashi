@@ -229,7 +229,7 @@
 
     function updateAI(net, debtPct, count) {
         const box = document.getElementById("aiBox");
-        let status = net < 0 ? "🔴 خسارة مالية مؤقتة" : (net < 5000 ? "🟡 الأرباح حرجة" : "🟢 وضع مالي مستقر");
+        let status = net < 0 ? "خسارة مالية مؤقتة" : (net < 5000 ? "الأرباح حرجة" : "وضع مالي مستقر");
         let advice = debtPct > 20 ? `هناك ${debtPct}% من أموالك "ديون". تحصيلها سيغير وضعك تماماً.` : "إدارة الديون لديك ممتازة حالياً.";
         box.innerHTML = `<b>الحالة العامة: ${status}</b><div class="ai-tip">${advice}</div>`;
     }

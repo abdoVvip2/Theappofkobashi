@@ -279,17 +279,18 @@
   .fa-spin-fast{ animation: spinfast 0.8s linear infinite; }
   @keyframes spinfast{ to{ transform: rotate(360deg); } }
 </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
 
   <!-- ============ وضع الاستقبال: يظهر فقط لما الرابط فيه #data= ============ -->
   <div id="receiveMode">
     <div class="receive-card">
-      <div class="icon" id="cardIcon">💾</div>
+      <div class="icon" id="cardIcon"><i class="fas fa-floppy-disk"></i></div>
       <div class="status-badge" id="statusBadge">جاري التجهيز</div>
       <h1 id="rTitle">جاري تجهيز نسختك الاحتياطية...</h1>
       <p id="rDesc">إذا لم يبدأ التحميل تلقائيًا خلال ثوانٍ، اضغط الزر تحت.</p>
-      <button class="main-btn blue" id="dlBtn" onclick="doDownload()">⬇️ تحميل الملف الآن</button>
+      <button class="main-btn blue" id="dlBtn" onclick="doDownload()"><i class="fas fa-download"></i> تحميل الملف الآن</button>
     </div>
   </div>
 
@@ -297,7 +298,7 @@
   <div id="normalMode">
 
     <div class="header-card">
-      <span class="icon">⚙️</span>
+      <span class="icon"><i class="fas fa-sliders"></i></span>
       <div>
         <h1>النسخ الاحتياطي والاستعادة</h1>
         <p>احفظ بياناتك أو أعدها في أي وقت</p>
@@ -307,7 +308,7 @@
 
 
     <div class="stats-card">
-      <div class="stats-title">📊 نظرة عامة</div>
+      <div class="stats-title"><i class="fas fa-chart-simple"></i> نظرة عامة</div>
       <div class="stats-row">
         <div class="stat-box">
           <div class="num" id="itemCount">0</div>
@@ -324,18 +325,18 @@
     <div class="section-card">
       <div class="section-top">
         <div class="badge">تحميل</div>
-        <div class="section-title">💾 حفظ نسخة</div>
+        <div class="section-title"><i class="fas fa-floppy-disk"></i> حفظ نسخة</div>
       </div>
       <div class="section-desc">
         يحفظ هذا الخيار كل بياناتك الحالية في ملف واحد، يمكنك استرجاعه لاحقًا أو نقله إلى جهاز آخر.
         ستُفتح صفحة التحميل في متصفحك.
       </div>
       <button class="main-btn blue" onclick="downloadBackup()">
-        ⬇️ تحميل نسخة احتياطية
+        <i class="fas fa-download"></i> تحميل نسخة احتياطية
       </button>
 
       <div class="info-box" id="openInfo">
-        <span class="ic">ℹ️</span>
+        <span class="ic"><i class="fas fa-circle-info"></i></span>
         <span>إذا لم يُفتح المتصفح تلقائيًا، انسخ الرابط أدناه وافتحه يدويًا في متصفحك (كروم / سفاري).</span>
       </div>
       <div class="link-row" id="linkRow">
@@ -348,25 +349,25 @@
     <div class="section-card upload">
       <div class="section-top">
         <div class="badge warn">استعادة</div>
-        <div class="section-title">📤 رفع نسخة سابقة</div>
+        <div class="section-title"><i class="fas fa-upload"></i> رفع نسخة سابقة</div>
       </div>
       <div class="section-desc">
         ارفع ملف نسخة احتياطية سبق أن حمّلته، فتعود بيانات التطبيق كما كانت وقت الحفظ.
       </div>
 
       <div class="warning-box">
-        <span class="ic">⚠️</span>
+        <span class="ic"><i class="fas fa-triangle-exclamation"></i></span>
         <span>تنبيه: رفع نسخة جديدة يستبدل كل البيانات الموجودة حاليًا في التطبيق ولا يمكن التراجع عنه. تأكد من تحميل نسخة حديثة قبل المتابعة.</span>
       </div>
 
       <div class="file-chip" id="fileChip">
         <span id="fileChipName">—</span>
-        <span>📄</span>
+        <span><i class="fas fa-file-lines"></i></span>
       </div>
 
       <input type="file" id="fileInput" accept=".json" onchange="fileSelected(event)">
       <button class="main-btn orange" onclick="document.getElementById('fileInput').click()">
-        📁 اختيار ملف الاستعادة
+        <i class="fas fa-folder-open"></i> اختيار ملف الاستعادة
       </button>
     </div>
 
@@ -374,7 +375,7 @@
     <div class="section-card sync">
       <div class="section-top">
         <div class="badge done">مزامنة</div>
-        <div class="section-title">🔗 نقل البيانات بكود بين جهازين</div>
+        <div class="section-title"><i class="fas fa-link"></i> نقل البيانات بكود بين جهازين</div>
       </div>
       <div class="section-desc">
         اضغط "إنشاء كود جديد" من هذا الجهاز — يتولّد كود وتُرفع عليه نسخة من بياناتك الحالية تلقائياً. بعدها افتح نفس الصفحة في الجهاز الآخر، اكتب نفس الكود، واضغط "سحب".
@@ -392,7 +393,7 @@
       </button>
 
       <div class="warning-box" style="margin-bottom:14px;">
-        <span class="ic">⚠️</span>
+        <span class="ic"><i class="fas fa-triangle-exclamation"></i></span>
         <span>"سحب" يمسح بيانات هذا الجهاز الحالية ويستبدلها بالبيانات المحفوظة تحت الكود. الكود صالح 10 دقائق فقط ثم يُحذف تلقائيًا.</span>
       </div>
 
@@ -401,7 +402,7 @@
       </button>
 
       <div class="info-box" id="syncStatus">
-        <span class="ic">ℹ️</span>
+        <span class="ic"><i class="fas fa-circle-info"></i></span>
         <span id="syncStatusText"></span>
       </div>
     </div>
@@ -506,14 +507,14 @@ function setReceiveState(state){
   const btn   = document.getElementById("dlBtn");
 
   if(state === "success"){
-    icon.textContent = "✅";
+    icon.innerHTML = '<i class="fas fa-circle-check"></i>';
     badge.textContent = "تم بنجاح";
     badge.className = "status-badge ok";
     title.textContent = "تم تجهيز ملفك بنجاح";
     desc.textContent = "بدأ التحميل تلقائيًا. يمكنك إغلاق هذه الصفحة الآن، أو الضغط على الزر لإعادة التحميل.";
-    btn.textContent = "⬇️ إعادة التحميل";
+    btn.textContent = "إعادة التحميل";
   }else if(state === "error"){
-    icon.textContent = "⚠️";
+    icon.innerHTML = '<i class="fas fa-triangle-exclamation"></i>';
     badge.textContent = "تعذر التحميل";
     badge.className = "status-badge err";
     title.textContent = "الرابط غير صالح";
@@ -614,7 +615,7 @@ async function downloadBackup(){
   try{
     const win = window.open(fullUrl, "_blank");
     if(win){
-      showToast("تم فتح صفحة التحميل ✅");
+      showToast("تم فتح صفحة التحميل");
     }else{
       showToast("انسخ الرابط تحت وافتحه بالمتصفح", true);
     }
@@ -634,7 +635,7 @@ function copyLink(){
       btn.textContent = "نسخ";
       btn.classList.remove("copied");
     }, 2000);
-    showToast("تم نسخ الرابط، افتحه بالمتصفح 📋");
+    showToast("تم نسخ الرابط، افتحه بالمتصفح");
   };
 
   if(navigator.clipboard && window.isSecureContext){
@@ -732,7 +733,7 @@ function restoreFromFile(file){
         });
       }
 
-      showToast("تمت استعادة البيانات بنجاح ✅");
+      showToast("تمت استعادة البيانات بنجاح");
       refreshStats();
     }catch(err){
       showToast("الملف غير صالح، تأكد أنه ملف النسخة الاحتياطية الأصلي", true);
@@ -796,7 +797,7 @@ if(incomingData === null){
     const btn = document.getElementById("copyCodeBtn");
     const done = () => {
       btn.classList.add("copied");
-      showToast("تم نسخ الكود، شاركه مع الجهاز الآخر 📋");
+      showToast("تم نسخ الكود، شاركه مع الجهاز الآخر");
       setTimeout(() => btn.classList.remove("copied"), 1800);
     };
     if(navigator.clipboard && window.isSecureContext){
@@ -823,7 +824,7 @@ if(incomingData === null){
       const remain = expiresAt - Date.now();
       if(remain <= 0){
         clearInterval(countdownTimer);
-        timerEl.textContent = "⚠️ انتهت صلاحية هذا الكود وحُذف تلقائيًا — يمكنك إنشاء كود جديد الآن";
+        timerEl.textContent = "انتهت صلاحية هذا الكود وحُذف تلقائيًا — يمكنك إنشاء كود جديد الآن";
         timerEl.classList.add("expired");
         createBtn.disabled = false;
         createBtn.innerHTML = '<i class="fas fa-plus-circle"></i> إنشاء كود جديد يحتوي بياناتك الحالية';
@@ -888,7 +889,7 @@ if(incomingData === null){
       const sc = (idbData.students || []).length;
       const gc = (idbData.groups || []).length;
       setSyncStatus(`تم إنشاء الكود "${code}" وهو يحتوي الآن نسخة من بياناتك الحالية (${sc} تلميذ، ${gc} فوج). شاركه مع جهازك الآخر وأدخله هناك قبل انتهاء صلاحيته.`);
-      showToast("تم إنشاء الكود ورفع بياناتك عليه ✅");
+      showToast("تم إنشاء الكود ورفع بياناتك عليه");
       startCountdown(code, expiresAt);
     }catch(e){
       console.error("Sync create error:", e);
@@ -945,7 +946,7 @@ if(incomingData === null){
       const sc = (data.indexedDB && data.indexedDB.students || []).length;
       const gc = (data.indexedDB && data.indexedDB.groups || []).length;
       setSyncStatus(`تم السحب بنجاح — ${sc} تلميذ، ${gc} فوج. البيانات الآن محدّثة على هذا الجهاز.`);
-      showToast("تم استرجاع البيانات بنجاح ✅");
+      showToast("تم استرجاع البيانات بنجاح");
       refreshStats();
     }catch(e){
       console.error("Sync download error:", e);
