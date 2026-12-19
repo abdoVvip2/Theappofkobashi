@@ -228,7 +228,7 @@
     const DB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db"), DB_VERSION = 2;
     const STORE_STUDENTS = "students", STORE_GROUPS = "groups";
     let db = null;
-    let pendingRenewId = null, pendingGroupObj = null;
+    let pendingRenewId = null, pendingGroupObj = null, pendingRenewStatus = null;
     let pendingFirstSessionId = null, pendingFirstSessionGroupObj = null, pendingFirstSessionStatus = null;
     let openGroupId = null;
 
@@ -370,7 +370,7 @@
 
         // كل الحصص امتلأت → تجديد
         if (idx === -1) {
-            pendingRenewId = stId; pendingGroupObj = g;
+            pendingRenewId = stId; pendingGroupObj = g; pendingRenewStatus = status;
             document.getElementById("renew-modal").style.display = "flex";
             return;
         }
@@ -413,7 +413,7 @@
 
         let idx = s.attendance.indexOf("");
         if (idx === -1) {
-            pendingRenewId = stId; pendingGroupObj = g;
+            pendingRenewId = stId; pendingGroupObj = g; pendingRenewStatus = 'absent-free';
             document.getElementById("renew-modal").style.display = "flex";
             return;
         }
@@ -437,7 +437,6 @@
         if (isCash) {
             s.paymentMode = "cash";
             s.paid = (Number(s.paid)||0) + Number(g.price);
-            s.debt = 0;
         } else {
             s.paymentMode = "debt";
         }
@@ -505,9 +504,16 @@
         if (isCash) {
             s.paid = (Number(s.paid)||0) + Number(g.price);
             s.paymentMode = "cash";
-            s.debt = 0;
         } else {
             s.paymentMode = "debt";
+        }
+
+        // تسجيل أول حصة في الدورة الجديدة بالحالة التي ضغطها المستخدم (حضور/غياب/غائب بدون دين)
+        const firstStatus = pendingRenewStatus; pendingRenewStatus = null;
+        if (firstStatus) {
+            s.attendance[0] = firstStatus;
+            s.dates[0] = todayDate();
+            if (!isCash && firstStatus !== 'absent-free') s.debt = (Number(s.debt)||0) + Math.round(Number(g.price) / maxSessions);
         }
 
         await putItem(STORE_STUDENTS, s);
@@ -534,8 +540,15 @@
                 s.attendance[i] = "";
                 if (s.dates && s.dates.length > i) s.dates[i] = "";
                 if (i === 0) {
+                    const wasCash = s.paymentMode === "cash";
                     s.paymentMode = null;
                     if (!wasAbsentFree) s.paid = Math.max(0, (Number(s.paid)||0) - Number(g.price));
+                    // إيصال هذه الدورة النقدي يُحذف من السجل حتى لا يتكرر عند الدفع من جديد
+                    if (wasCash && !wasAbsentFree && window.KReceipts) {
+                        const since = (s.cycleStartDate || s.registeredAt || 0) - 60000;
+                        const rc = KReceipts.list().filter(r => r.studentId === s.id && r.kind === "cycle" && Number(r.amount) === Number(g.price) && r.ts >= since).pop();
+                        if (rc) KReceipts.remove(rc.no);
+                    }
                 }
                 break;
             }
@@ -544,15 +557,23 @@
         renderUI();
     }
 
+    /* تسوية الدين: تُمسح الديون السابقة (الأقدم أولًا) فقط. ويبقى التلميذ في نظام «دين» فتُحتسب عليه الحصص القادمة
+       إن لم يدفعها بعد. يمكن دفع مبلغ جزئي، فيُخصم من أقدم الديون ويبقى الباقي. */
     async function payDebt(stId) {
         const students = await getAll(STORE_STUDENTS);
         const s = students.find(x => x.id === stId);
-        const payAmount = Number(s.debt)||0;
+        const cur = Number(s.debt)||0;
+        if (cur <= 0) return;
+        const ans = prompt("الدين الحالي: " + cur + " دج\nأدخل المبلغ المدفوع الآن (اتركه كما هو لتسوية كل الدين):", String(cur));
+        if (ans === null) return;
+        const payAmount = Math.min(cur, Math.round(Number(String(ans).replace(/[^0-9.]/g, ""))));
+        if (!(payAmount > 0)) { alert("أدخل مبلغًا صحيحًا"); return; }
         s.paid = (Number(s.paid)||0) + payAmount;
-        s.debt = 0;
-        s.paymentMode = "cash";
+        s.debt = cur - payAmount;
+        // لا نحوّله إلى «دفع مسبق»: الحصص القادمة غير المدفوعة تبقى ديونًا
+        if (!s.paymentMode) s.paymentMode = "debt";
         await putItem(STORE_STUDENTS, s);
-        if (payAmount > 0) KReceipts.toast(KReceipts.add({ studentId: s.id, name: s.name, group: s.group, amount: payAmount, kind: "debt", remainingDebt: 0 }));
+        KReceipts.toast(KReceipts.add({ studentId: s.id, name: s.name, group: s.group, amount: payAmount, kind: "debt", remainingDebt: s.debt }));
         renderUI();
     }
 

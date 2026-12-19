@@ -248,7 +248,7 @@ async function choosePay(isCash){
   document.getElementById("payModal").style.display="none";
   const p=pendingPay;pendingPay=null; if(!p||isCash===null) return;
   const {s,g}=p;
-  if(isCash){s.paymentMode="cash";s.paid=(Number(s.paid)||0)+Number(g.price||0);s.debt=0;}
+  if(isCash){s.paymentMode="cash";s.paid=(Number(s.paid)||0)+Number(g.price||0);}
   else{s.paymentMode="debt";}
   if(!s.cycleStartDate)s.cycleStartDate=Date.now();
   if(!s.registeredAt)s.registeredAt=Date.now();
