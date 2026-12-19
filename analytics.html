@@ -10,231 +10,418 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2563eb">
     <link rel="apple-touch-icon" href="icon-192.png">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         :root {
-            --bg: #f1f5f9; --white: #ffffff; --dark: #0f172a;
-            --green: #22c55e; --red: #ef4444; --orange: #f59e0b;
-            --blue: #3b82f6; --slate: #64748b; --radius: 20px;
+            --bg: #f1f5f9; --white: #ffffff; --dark: #0f172a; --line: #e2e8f0;
+            --green: #16a34a; --red: #dc2626; --orange: #f59e0b;
+            --blue: #2563eb; --slate: #64748b; --radius: 20px;
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); margin: 0; padding: 15px; color: var(--dark); overflow-x: hidden; }
-        
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .header h2 { font-size: 1.3rem; margin: 0; display: flex; align-items: center; gap: 8px; }
-        .close-btn { text-decoration: none; background: #e2e8f0; color: var(--dark); padding: 8px 15px; border-radius: 12px; font-weight: bold; font-size: 0.85rem; }
+        body { font-family: 'Cairo', "Segoe UI", system-ui, sans-serif; background: var(--bg); margin: 0; padding: 14px; color: var(--dark); overflow-x: hidden; }
+        .wrap { max-width: 640px; margin: 0 auto; padding-bottom: 30px; }
 
-        /* KPI Cards */
-        .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-        .kpi-card { background: var(--white); padding: 20px 15px; border-radius: var(--radius); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); text-align: center; position: relative; overflow: hidden; }
-        .kpi-card::before { content: ''; position: absolute; top: 0; right: 0; width: 5px; height: 100%; }
-        .kpi-card.income::before { background: var(--green); }
-        .kpi-card.expense::before { background: var(--red); }
-        .kpi-card.net::before { background: var(--blue); }
-        .kpi-card.debt::before { background: var(--orange); }
-        
-        .kpi-card small { display: block; color: var(--slate); font-size: 0.8rem; margin-bottom: 8px; font-weight: 500; }
-        .kpi-card b { font-size: 1.15rem; color: var(--dark); letter-spacing: -0.5px; }
+        .top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+        .back { width: 44px; height: 44px; border-radius: 14px; background: var(--white); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; text-decoration: none; color: var(--dark); flex-shrink: 0; }
+        .top h1 { font-size: 1.15rem; margin: 0; font-weight: 900; flex: 1; }
 
-        /* Sections */
-        .card { background: var(--white); border-radius: var(--radius); padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-        .card-title { font-weight: 800; font-size: 1rem; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; color: var(--dark); }
+        /* الفترة */
+        .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip { border: 1px solid var(--line); background: var(--white); color: var(--slate); border-radius: 999px; padding: 8px 15px; font: inherit; font-weight: 800; font-size: .84rem; white-space: nowrap; cursor: pointer; }
+        .chip.on { background: var(--dark); border-color: var(--dark); color: #fff; }
 
-        /* Form */
-        .expense-form { display: flex; flex-direction: column; gap: 10px; }
-        .inp { width: 100%; padding: 14px; border: 2px solid #f1f5f9; border-radius: 12px; font-size: 1rem; outline: none; background: #f8fafc; font-family: inherit; }
+        /* البطاقة الرئيسية */
+        .hero { background: linear-gradient(135deg, #14275f, #2563eb 65%, #4b8bf5); color: #fff; border-radius: 24px; padding: 20px 18px 16px; margin-bottom: 12px; position: relative; overflow: hidden; }
+        .hero::after { content: ""; position: absolute; top: -60px; left: -50px; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle, rgba(251,191,36,.32), transparent 70%); }
+        .hero small { opacity: .85; font-weight: 700; font-size: .82rem; position: relative; z-index: 1; }
+        .hero .big { font-size: 2rem; font-weight: 900; line-height: 1.2; margin: 2px 0 6px; position: relative; z-index: 1; }
+        .hero .big.neg { color: #fecaca; }
+        .hero .sub { font-size: .8rem; font-weight: 700; opacity: .9; position: relative; z-index: 1; }
+        .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .kpi { background: var(--white); padding: 14px 12px; border-radius: 18px; border: 1px solid var(--line); position: relative; overflow: hidden; }
+        .kpi::before { content: ''; position: absolute; top: 0; right: 0; width: 4px; height: 100%; }
+        .kpi.income::before { background: var(--green); } .kpi.expense::before { background: var(--red); }
+        .kpi.debt::before { background: var(--orange); } .kpi.rate::before { background: var(--blue); }
+        .kpi small { display: block; color: var(--slate); font-size: .76rem; margin-bottom: 4px; font-weight: 700; }
+        .kpi b { font-size: 1.05rem; font-weight: 900; }
+        .note { font-size: .74rem; color: var(--slate); font-weight: 600; margin: -4px 4px 12px; line-height: 1.6; }
+
+        .card { background: var(--white); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; border: 1px solid var(--line); }
+        .card-title { font-weight: 900; font-size: .98rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .card-title .sp { flex: 1; }
+        .mini-btn { border: none; background: #eff6ff; color: var(--blue); border-radius: 10px; padding: 6px 11px; font: inherit; font-weight: 800; font-size: .76rem; cursor: pointer; }
+
+        /* الهدف */
+        .goal-row { display: flex; justify-content: space-between; font-weight: 800; font-size: .86rem; margin-bottom: 8px; }
+        .bar { height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+        .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #16a34a); border-radius: 999px; width: 0; transition: width .5s; }
+        .goal-edit { display: flex; gap: 8px; margin-top: 10px; }
+
+        .inp { width: 100%; padding: 12px; border: 2px solid var(--line); border-radius: 12px; font: inherit; font-size: 1rem; outline: none; background: #f8fafc; min-width: 0; }
         .inp:focus { border-color: var(--blue); background: #fff; }
-        .btn-add { background: var(--dark); color: white; border: none; padding: 15px; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 1rem; transition: 0.2s; }
-        .btn-add:active { transform: scale(0.98); opacity: 0.9; }
+        .btn-add { background: var(--dark); color: #fff; border: none; padding: 13px; border-radius: 12px; font: inherit; font-weight: 800; cursor: pointer; font-size: .95rem; }
+        .btn-add:active { transform: scale(.98); }
 
-        /* List */
-        .expense-list { margin-top: 15px; max-height: 250px; overflow-y: auto; }
-        .expense-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f8fafc; border-radius: 10px; margin-bottom: 8px; }
-        .expense-item span { font-weight: 500; color: var(--slate); }
-        .expense-item b { color: var(--red); }
-        .del-btn { color: #cbd5e1; border: none; background: none; font-size: 1.2rem; padding: 5px; cursor: pointer; }
+        /* الرسم الشهري */
+        .legend2 { display: flex; gap: 14px; font-size: .76rem; font-weight: 800; color: var(--slate); margin-top: 6px; }
+        .legend2 span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-left: 5px; vertical-align: -1px; background: var(--c); }
+        canvas.chart { width: 100%; height: 190px; display: block; }
 
-        /* Chart */
-        .chart-box { display: flex; flex-direction: column; align-items: center; padding: 10px 0; }
-        .legend { width: 100%; margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .leg-item { display: flex; justify-content: space-between; padding: 10px; border-radius: 10px; font-size: 0.85rem; font-weight: bold; }
+        /* الدائرة */
+        .chart-box { display: flex; align-items: center; gap: 16px; }
+        .legend { flex: 1; display: grid; gap: 8px; }
+        .leg-item { display: flex; justify-content: space-between; padding: 9px 11px; border-radius: 10px; font-size: .82rem; font-weight: 800; }
 
-        /* AI Insight */
+        /* المصاريف */
+        .exp-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .exp-form .full { grid-column: span 2; }
+        .exp-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #f8fafc; border-radius: 12px; margin-top: 8px; }
+        .exp-item .t { flex: 1; min-width: 0; font-weight: 700; }
+        .exp-item .t small { display: block; color: var(--slate); font-weight: 600; font-size: .72rem; }
+        .exp-item b { color: var(--red); white-space: nowrap; }
+        .del-btn { color: #94a3b8; border: none; background: none; font-size: 1rem; padding: 6px; cursor: pointer; }
+        .cat-row { margin-top: 10px; }
+        .cat-row .l { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 800; margin-bottom: 4px; }
+        .cat-row .bar { height: 8px; } .cat-row .bar > i { background: linear-gradient(90deg, #f87171, #dc2626); }
+
+        /* المدينون والأفواج */
+        .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+        .row:last-child { border-bottom: none; }
+        .row .n { flex: 1; min-width: 0; font-weight: 800; }
+        .row .n small { display: block; color: var(--slate); font-weight: 600; font-size: .74rem; }
+        .row .v { font-weight: 900; white-space: nowrap; }
+        .v.bad { color: var(--red); } .v.ok { color: var(--green); }
+        .wa-btn { width: 38px; height: 38px; border-radius: 12px; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+        .empty { text-align: center; color: var(--slate); padding: 14px; font-weight: 700; font-size: .9rem; }
+
         .ai-box { background: linear-gradient(135deg, #fffbeb, #fef3c7); border: 1px solid #fde68a; }
-        .ai-tip { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #f59e0b; font-size: 0.9rem; color: #92400e; }
+        .ai-box .tip { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #f59e0b; font-size: .88rem; color: #92400e; line-height: 1.7; }
 
-        .btn-print { width: 100%; background: #334155; color: white; padding: 16px; border-radius: var(--radius); border: none; font-weight: 800; font-size: 1rem; margin: 10px 0 30px 0; }
-        
-        @media print { .btn-print, .expense-form, .close-btn, .del-btn { display: none; } }
+        .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 6px 0 24px; }
+        .act { border: none; border-radius: 14px; padding: 13px 6px; font: inherit; font-weight: 800; font-size: .84rem; cursor: pointer; background: #334155; color: #fff; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .act.g { background: #16a34a; } .act.b { background: var(--blue); }
+
+        @media print { .acts, .exp-form, .chips, .back, .del-btn, .mini-btn, .goal-edit, .wa-btn { display: none !important; } body { background: #fff; } }
     </style>
 </head>
 <body>
+<div class="wrap">
 
-<div class="header">
-    <h2><i class="fas fa-chart-pie" style="color:var(--blue)"></i> لوحة التحليل المالي</h2>
-    <a href="index.html" class="close-btn">إغلاق</a>
+<div class="top">
+    <a href="home.html" class="back" aria-label="رجوع"><i class="fas fa-chevron-right"></i></a>
+    <h1>التحليل المالي</h1>
+</div>
+
+<div class="chips" id="periods">
+    <button class="chip on" data-p="month" type="button">هذا الشهر</button>
+    <button class="chip" data-p="3m" type="button">3 أشهر</button>
+    <button class="chip" data-p="year" type="button">هذه السنة</button>
+    <button class="chip" data-p="all" type="button">الكل</button>
+</div>
+
+<div class="hero">
+    <small id="heroLbl">صافي الربح</small>
+    <div class="big" id="kpiNet">0</div>
+    <div class="sub" id="heroSub"></div>
 </div>
 
 <div class="kpi-grid">
-    <div class="kpi-card income"><small>إجمالي المداخيل</small><b id="kpiIncome">0</b></div>
-    <div class="kpi-card expense"><small>إجمالي المصاريف</small><b id="kpiExpenses">0</b></div>
-    <div class="kpi-card net"><small>صافي الربح</small><b id="kpiNet">0</b></div>
-    <div class="kpi-card debt"><small>ديون في الخارج</small><b id="kpiDebt" style="color:var(--orange)">0</b></div>
+    <div class="kpi income"><small>المداخيل</small><b id="kpiIncome">0</b></div>
+    <div class="kpi expense"><small>المصاريف</small><b id="kpiExpenses">0</b></div>
+    <div class="kpi debt"><small>ديون في الخارج</small><b id="kpiDebt">0</b></div>
+    <div class="kpi rate"><small>نسبة التحصيل</small><b id="kpiRate">0%</b></div>
 </div>
+<div class="note" id="periodNote"></div>
 
-<div class="card">
-    <div class="card-title"><i class="fas fa-minus-circle" style="color:var(--red)"></i> تسجيل مصاريف جديدة</div>
-    <div class="expense-form">
-        <input type="text" id="expName" class="inp" placeholder="البيان (كراء، كهرباء...)">
-        <input type="number" id="expAmount" class="inp" placeholder="المبلغ (دج)">
-        <button class="btn-add" onclick="handleAddExpense()">إضافة المصروف</button>
+<div class="card" id="goalCard">
+    <div class="card-title"><i class="fas fa-bullseye" style="color:var(--green)"></i> هدف هذا الشهر <span class="sp"></span><button class="mini-btn" id="goalEditBtn" type="button">تعديل</button></div>
+    <div class="goal-row"><span id="goalNow">0 دج</span><span id="goalTarget" style="color:var(--slate)"></span></div>
+    <div class="bar"><i id="goalBar"></i></div>
+    <div class="goal-edit" id="goalEdit" style="display:none">
+        <input type="number" inputmode="numeric" class="inp" id="goalInp" placeholder="الهدف الشهري (دج)">
+        <button class="btn-add" id="goalSave" type="button">حفظ</button>
     </div>
-    <div id="expenseList" class="expense-list"></div>
 </div>
 
 <div class="card">
-    <div class="card-title"><i class="fas fa-balance-scale" style="color:var(--orange)"></i> تحليل توزيع السيولة</div>
+    <div class="card-title"><i class="fas fa-chart-column" style="color:var(--blue)"></i> آخر 6 أشهر</div>
+    <canvas class="chart" id="monthChart"></canvas>
+    <div class="legend2"><span style="--c:#16a34a">مداخيل</span><span style="--c:#dc2626">مصاريف</span></div>
+    <div class="note" style="margin:8px 0 0">المداخيل الشهرية محسوبة من الإيصالات المسجلة.</div>
+</div>
+
+<div class="card">
+    <div class="card-title"><i class="fas fa-circle-half-stroke" style="color:var(--orange)"></i> توزيع السيولة</div>
     <div class="chart-box">
-        <canvas id="pieCanvas" width="160" height="160" style="width:160px; height:160px;"></canvas>
+        <canvas id="pieCanvas" width="150" height="150" style="width:150px;height:150px;flex-shrink:0"></canvas>
         <div class="legend">
-            <div class="leg-item" style="background:#f0fdf4; color:var(--green);"><span>أرباح:</span><span id="pNetText">0%</span></div>
-            <div class="leg-item" style="background:#fef2f2; color:var(--red);"><span>تكاليف:</span><span id="pExpText">0%</span></div>
-            <div class="leg-item" style="background:#fff7ed; color:var(--orange); grid-column: span 2;"><span>ديون عالقة:</span><span id="pDebtText">0%</span></div>
+            <div class="leg-item" style="background:#f0fdf4;color:var(--green)"><span>أرباح</span><span id="pNetText">0%</span></div>
+            <div class="leg-item" style="background:#fef2f2;color:var(--red)"><span>تكاليف</span><span id="pExpText">0%</span></div>
+            <div class="leg-item" style="background:#fff7ed;color:#b45309"><span>ديون عالقة</span><span id="pDebtText">0%</span></div>
         </div>
     </div>
 </div>
 
-<div class="card ai-box" id="aiBox">
-    <b>جاري التحليل...</b>
+<div class="card ai-box" id="aiBox"><b>جاري التحليل...</b></div>
+
+<div class="card">
+    <div class="card-title"><i class="fas fa-user-clock" style="color:var(--red)"></i> أكبر المدينين</div>
+    <div id="debtors"></div>
 </div>
 
-<button class="btn-print" onclick="window.print()"><i class="fas fa-file-pdf"></i> استخراج تقرير PDF</button>
+<div class="card">
+    <div class="card-title"><i class="fas fa-layer-group" style="color:var(--blue)"></i> الأفواج</div>
+    <div id="groupsList"></div>
+</div>
 
+<div class="card">
+    <div class="card-title"><i class="fas fa-minus-circle" style="color:var(--red)"></i> المصاريف</div>
+    <div class="exp-form">
+        <input type="text" id="expName" class="inp full" placeholder="البيان (كراء، كهرباء...)">
+        <select id="expCat" class="inp">
+            <option>كراء</option><option>كهرباء وماء</option><option>أدوات ولوازم</option><option>مواصلات</option><option>إعلان</option><option>رواتب</option><option selected>أخرى</option>
+        </select>
+        <input type="number" inputmode="numeric" id="expAmount" class="inp" placeholder="المبلغ (دج)">
+        <button class="btn-add full" onclick="handleAddExpense()" type="button">إضافة المصروف</button>
+    </div>
+    <div id="catBars"></div>
+    <div id="expenseList"></div>
+</div>
+
+<div class="acts">
+    <button class="act" onclick="window.print()" type="button"><i class="fas fa-file-pdf"></i> تقرير PDF</button>
+    <button class="act b" onclick="exportCsv()" type="button"><i class="fas fa-file-excel"></i> Excel</button>
+    <button class="act g" onclick="shareSummary()" type="button"><i class="fas fa-share-nodes"></i> مشاركة الملخص</button>
+</div>
+
+</div>
+
+<script src="receipts.js"></script>
+<script src="pdfkit.js"></script>
 <script>
     const DB_NAME = (localStorage.getItem("kanashi_demo")==="1"?"kanashi_demo_db":"kanashi_db");
-    const DB_VERSION = 2; // تم رفع الإصدار لضمان تحديث المخازن
-    let db = null;
+    const DB_VERSION = 2;
+    let db = null, STU = [], EXP = [], PERIOD = "month", LAST = null;
+    const MONTHS = ["جانفي","فيفري","مارس","أفريل","ماي","جوان","جويلية","أوت","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+    const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const fmt = n => Number(n || 0).toLocaleString("en-US") + " دج";
+    const GOAL_KEY = () => "kanashi_goal" + (localStorage.getItem("kanashi_demo") === "1" ? "_demo" : "");
 
-    // --- نظام قاعدة البيانات الموحد ---
     function openDB() {
         return new Promise((resolve, reject) => {
             const req = indexedDB.open(DB_NAME, DB_VERSION);
-            
             req.onupgradeneeded = (e) => {
-                const database = e.target.result;
-                // إنشاء جميع المخازن في حال عدم وجودها
-                if (!database.objectStoreNames.contains("students")) database.createObjectStore("students", { keyPath: "id" });
-                if (!database.objectStoreNames.contains("groups")) database.createObjectStore("groups", { keyPath: "id" });
-                if (!database.objectStoreNames.contains("expenses")) database.createObjectStore("expenses", { keyPath: "id" });
+                const d = e.target.result;
+                if (!d.objectStoreNames.contains("students")) d.createObjectStore("students", { keyPath: "id" });
+                if (!d.objectStoreNames.contains("groups")) d.createObjectStore("groups", { keyPath: "id" });
+                if (!d.objectStoreNames.contains("expenses")) d.createObjectStore("expenses", { keyPath: "id" });
             };
-
             req.onsuccess = (e) => { db = e.target.result; resolve(); };
             req.onerror = (e) => reject(e.target.error);
         });
     }
-
-    async function fetchData(storeName) {
+    function fetchData(store) {
         return new Promise(res => {
-            const tx = db.transaction(storeName, "readonly");
-            const req = tx.objectStore(storeName).getAll();
-            req.onsuccess = () => res(req.result);
+            try { const r = db.transaction(store, "readonly").objectStore(store).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); }
+            catch (e) { res([]); }
         });
     }
 
-    // --- العمليات ---
     async function handleAddExpense() {
         const name = document.getElementById("expName").value.trim();
         const amount = Number(document.getElementById("expAmount").value);
-        if (!name || !amount) return alert("يرجى ملء كافة الخانات");
-
+        const cat = document.getElementById("expCat").value;
+        if (!name || !(amount > 0)) return alert("يرجى كتابة البيان والمبلغ");
         const tx = db.transaction("expenses", "readwrite");
-        tx.objectStore("expenses").add({ id: Date.now(), name, amount });
-        tx.oncomplete = () => {
-            document.getElementById("expName").value = "";
-            document.getElementById("expAmount").value = "";
-            refreshAll();
-        };
+        tx.objectStore("expenses").add({ id: Date.now(), name, amount, cat });
+        tx.oncomplete = () => { document.getElementById("expName").value = ""; document.getElementById("expAmount").value = ""; refreshAll(); };
     }
-
-    async function deleteExpense(id) {
-        if(!confirm("هل تريد حذف هذا المصروف؟")) return;
+    function deleteExpense(id) {
+        if (!confirm("هل تريد حذف هذا المصروف؟")) return;
         const tx = db.transaction("expenses", "readwrite");
         tx.objectStore("expenses").delete(id);
         tx.oncomplete = refreshAll;
     }
 
-    function fmt(n) { return Number(n).toLocaleString("fr-DZ") + " دج"; }
+    function periodStart() {
+        const d = new Date();
+        if (PERIOD === "month") return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+        if (PERIOD === "3m") return new Date(d.getFullYear(), d.getMonth() - 2, 1).getTime();
+        if (PERIOD === "year") return new Date(d.getFullYear(), 0, 1).getTime();
+        return 0;
+    }
+    const periodName = () => ({ month: "هذا الشهر", "3m": "آخر 3 أشهر", year: "هذه السنة", all: "كل الفترات" }[PERIOD]);
+    const monthStart = (y, m) => new Date(y, m, 1).getTime();
 
     async function refreshAll() {
-        const students = await fetchData("students");
-        const expenses = await fetchData("expenses");
+        STU = await fetchData("students"); EXP = await fetchData("expenses");
+        const rec = KReceipts.list(), t0 = periodStart(), now = new Date();
 
-        let income = 0, debt = 0;
-        students.forEach(s => { 
-            income += Number(s.paid || 0); 
-            debt += Number(s.debt || 0); 
-        });
+        let debt = 0, paidAll = 0;
+        STU.forEach(s => { paidAll += Number(s.paid || 0); debt += Number(s.debt || 0); });
+        const recIncome = rec.filter(r => r.ts >= t0).reduce((a, r) => a + Number(r.amount || 0), 0);
+        const income = PERIOD === "all" ? paidAll : recIncome;
+        const expList = EXP.filter(e => Number(e.id) >= t0);
+        const expTotal = expList.reduce((a, e) => a + Number(e.amount || 0), 0);
+        const net = income - expTotal, volume = income + debt;
+        const rate = volume > 0 ? Math.round(income / volume * 100) : 0;
 
-        let expTotal = 0;
-        expenses.forEach(e => expTotal += e.amount);
+        document.getElementById("heroLbl").textContent = "صافي الربح · " + periodName();
+        const kn = document.getElementById("kpiNet"); kn.textContent = fmt(net); kn.classList.toggle("neg", net < 0);
+        document.getElementById("heroSub").textContent = income > 0 ? ("هامش الربح " + Math.round(net / income * 100) + "%") : "لا مداخيل مسجلة في هذه الفترة";
+        document.getElementById("kpiIncome").textContent = fmt(income);
+        document.getElementById("kpiExpenses").textContent = fmt(expTotal);
+        document.getElementById("kpiDebt").textContent = fmt(debt);
+        document.getElementById("kpiRate").textContent = rate + "%";
+        document.getElementById("periodNote").textContent = PERIOD === "all"
+            ? "«الكل» يحسب المداخيل من مجموع ما دفعه التلاميذ."
+            : "المداخيل في هذه الفترة محسوبة من الإيصالات المسجلة. الديون هي الرصيد الحالي.";
 
-        const net = income - expTotal;
-        const totalVolume = income + debt;
+        // الهدف الشهري
+        const mIncome = rec.filter(r => r.ts >= monthStart(now.getFullYear(), now.getMonth())).reduce((a, r) => a + Number(r.amount || 0), 0);
+        let goal = 0; try { goal = Number(localStorage.getItem(GOAL_KEY()) || 0); } catch (e) {}
+        document.getElementById("goalNow").textContent = fmt(mIncome);
+        document.getElementById("goalTarget").textContent = goal > 0 ? ("من " + fmt(goal)) : "لم يُحدد هدف بعد";
+        document.getElementById("goalBar").style.width = goal > 0 ? Math.min(100, Math.round(mIncome / goal * 100)) + "%" : "0%";
 
-        // تحديث الأرقام
-        document.getElementById("kpiIncome").innerText = fmt(income);
-        document.getElementById("kpiExpenses").innerText = fmt(expTotal);
-        document.getElementById("kpiNet").innerText = fmt(net);
-        document.getElementById("kpiDebt").innerText = fmt(debt);
-
-        // قائمة المصاريف
-        document.getElementById("expenseList").innerHTML = expenses.length ? expenses.map(e => `
-            <div class="expense-item">
-                <span>${e.name}</span>
-                <b>-${fmt(e.amount)}</b>
-                <button class="del-btn" onclick="deleteExpense(${e.id})"><i class="fas fa-trash-alt"></i></button>
-            </div>`).join("") : '<div style="text-align:center; color:var(--slate); padding:10px;">لا يوجد مصاريف مسجلة</div>';
-
-        // الحسابات المئوية للرسم البياني
-        const netPct = totalVolume > 0 ? Math.max(0, Math.round((net/totalVolume)*100)) : 0;
-        const expPct = totalVolume > 0 ? Math.round((expTotal/totalVolume)*100) : 0;
-        const debtPct = totalVolume > 0 ? Math.round((debt/totalVolume)*100) : 0;
-
-        document.getElementById("pNetText").innerText = netPct + "%";
-        document.getElementById("pExpText").innerText = expPct + "%";
-        document.getElementById("pDebtText").innerText = debtPct + "%";
-        
+        renderMonthChart(rec);
+        const netPct = volume > 0 ? Math.max(0, Math.round(net / volume * 100)) : 0;
+        const expPct = volume > 0 ? Math.round(expTotal / volume * 100) : 0;
+        const debtPct = volume > 0 ? Math.round(debt / volume * 100) : 0;
+        document.getElementById("pNetText").textContent = netPct + "%";
+        document.getElementById("pExpText").textContent = expPct + "%";
+        document.getElementById("pDebtText").textContent = debtPct + "%";
         drawPie(netPct, expPct, debtPct);
-        updateAI(net, debtPct, students.length);
+
+        renderDebtors(); renderGroups(); renderExpenses(expList, expTotal);
+        updateAI({ net, income, debtPct, expTotal, mIncome, goal, rec });
+        LAST = { income, expTotal, net, debt, rate, goal, mIncome };
+    }
+
+    function renderMonthChart(rec) {
+        const cv = document.getElementById("monthChart"), dpr = window.devicePixelRatio || 1;
+        const W = cv.clientWidth || 320, H = 190;
+        cv.width = W * dpr; cv.height = H * dpr;
+        const x = cv.getContext("2d"); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
+        const now = new Date(), data = [];
+        for (let i = 5; i >= 0; i--) {
+            const a = monthStart(now.getFullYear(), now.getMonth() - i), b = monthStart(now.getFullYear(), now.getMonth() - i + 1);
+            data.push({
+                label: MONTHS[new Date(a).getMonth()],
+                inc: rec.filter(r => r.ts >= a && r.ts < b).reduce((s, r) => s + Number(r.amount || 0), 0),
+                exp: EXP.filter(e => Number(e.id) >= a && Number(e.id) < b).reduce((s, e) => s + Number(e.amount || 0), 0)
+            });
+        }
+        const max = Math.max(1, ...data.map(d => Math.max(d.inc, d.exp)));
+        const padB = 26, padT = 18, gw = W / 6, bw = Math.min(20, gw / 3);
+        x.font = "700 11px Cairo, sans-serif"; x.textAlign = "center";
+        data.forEach((d, i) => {
+            const cx = gw * (5 - i) + gw / 2;   // الأحدث على اليمين
+            const hi = (H - padB - padT) * d.inc / max, he = (H - padB - padT) * d.exp / max;
+            x.fillStyle = "#16a34a"; x.fillRect(cx - bw - 1, H - padB - hi, bw, Math.max(hi, d.inc > 0 ? 2 : 0));
+            x.fillStyle = "#dc2626"; x.fillRect(cx + 1, H - padB - he, bw, Math.max(he, d.exp > 0 ? 2 : 0));
+            x.fillStyle = "#64748b"; x.fillText(d.label, cx, H - 8);
+            if (d.inc > 0) { x.fillStyle = "#166534"; x.fillText(d.inc >= 1000 ? Math.round(d.inc / 1000) + "k" : d.inc, cx - bw / 2 - 1, H - padB - hi - 4); }
+        });
+        x.strokeStyle = "#e2e8f0"; x.beginPath(); x.moveTo(0, H - padB + .5); x.lineTo(W, H - padB + .5); x.stroke();
+        window.__months = data;
     }
 
     function drawPie(n, e, d) {
-        const canvas = document.getElementById("pieCanvas");
-        const ctx = canvas.getContext("2d");
-        ctx.clearRect(0, 0, 160, 160);
-        let start = -Math.PI/2;
-        const total = n + e + d || 1;
-        const colors = ["#22c55e", "#ef4444", "#f59e0b"];
+        const ctx = document.getElementById("pieCanvas").getContext("2d");
+        ctx.clearRect(0, 0, 150, 150);
+        let start = -Math.PI / 2; const total = n + e + d;
+        if (total <= 0) { ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(75, 75, 70, 0, 7); ctx.fill(); }
         [n, e, d].forEach((val, i) => {
-            const angle = (val/total) * 2 * Math.PI;
-            if(angle <= 0) return;
-            ctx.fillStyle = colors[i];
-            ctx.beginPath(); ctx.moveTo(80, 80);
-            ctx.arc(80, 80, 75, start, start + angle);
-            ctx.fill(); start += angle;
+            const ang = val / (total || 1) * 2 * Math.PI; if (ang <= 0) return;
+            ctx.fillStyle = ["#22c55e", "#ef4444", "#f59e0b"][i];
+            ctx.beginPath(); ctx.moveTo(75, 75); ctx.arc(75, 75, 70, start, start + ang); ctx.fill(); start += ang;
         });
-        // الدائرة الداخلية البيضاء (Donut Style)
-        ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(80, 80, 45, 0, 7); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(75, 75, 42, 0, 7); ctx.fill();
     }
 
-    function updateAI(net, debtPct, count) {
-        const box = document.getElementById("aiBox");
-        let status = net < 0 ? "خسارة مالية مؤقتة" : (net < 5000 ? "الأرباح حرجة" : "وضع مالي مستقر");
-        let advice = debtPct > 20 ? `هناك ${debtPct}% من أموالك "ديون". تحصيلها سيغير وضعك تماماً.` : "إدارة الديون لديك ممتازة حالياً.";
-        box.innerHTML = `<b>الحالة العامة: ${status}</b><div class="ai-tip">${advice}</div>`;
+    function cfg() { try { return JSON.parse(localStorage.getItem("kanashi_card_cfg") || "{}"); } catch (e) { return {}; } }
+    function renderDebtors() {
+        const list = STU.filter(s => Number(s.debt) > 0).sort((a, b) => b.debt - a.debt).slice(0, 6), c = cfg();
+        document.getElementById("debtors").innerHTML = list.length ? list.map(s => {
+            const msg = `السلام عليكم، تذكير ودي: المتبقي على التلميذ ${s.name} هو ${Number(s.debt).toLocaleString("en-US")} دج. ${c.school || c.teacher || ""}`.trim();
+            const wa = s.phone ? `<a class="wa-btn" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.phone)}?text=${encodeURIComponent(msg)}" aria-label="تذكير"><i class="fab fa-whatsapp"></i></a>` : "";
+            return `<div class="row"><div class="n">${esc(s.name)}<small>${esc(s.group || "")}</small></div><div class="v bad">${fmt(s.debt)}</div>${wa}</div>`;
+        }).join("") : '<div class="empty">لا توجد ديون. كل الحسابات مدفوعة.</div>';
+    }
+    function renderGroups() {
+        const by = {};
+        STU.forEach(s => { const g = s.group || "بدون فوج"; (by[g] = by[g] || { n: 0, paid: 0, debt: 0 }); by[g].n++; by[g].paid += Number(s.paid || 0); by[g].debt += Number(s.debt || 0); });
+        const arr = Object.entries(by).sort((a, b) => b[1].paid - a[1].paid);
+        document.getElementById("groupsList").innerHTML = arr.length ? arr.map(([g, v]) => {
+            const r = v.paid + v.debt > 0 ? Math.round(v.paid / (v.paid + v.debt) * 100) : 100;
+            return `<div class="row"><div class="n">${esc(g)}<small>${v.n} تلميذ · تحصيل ${r}%</small></div><div style="text-align:left"><div class="v ok">${fmt(v.paid)}</div>${v.debt > 0 ? `<div class="v bad" style="font-size:.78rem">دين ${fmt(v.debt)}</div>` : ""}</div></div>`;
+        }).join("") : '<div class="empty">لا توجد أفواج بعد.</div>';
+    }
+    function renderExpenses(list, total) {
+        const cats = {}; list.forEach(e => { const k = e.cat || "أخرى"; cats[k] = (cats[k] || 0) + Number(e.amount || 0); });
+        document.getElementById("catBars").innerHTML = Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
+            `<div class="cat-row"><div class="l"><span>${esc(k)}</span><span>${fmt(v)}</span></div><div class="bar"><i style="width:${total ? Math.round(v / total * 100) : 0}%"></i></div></div>`).join("");
+        const sorted = list.slice().sort((a, b) => b.id - a.id);
+        document.getElementById("expenseList").innerHTML = sorted.length ? sorted.map(e => {
+            const d = new Date(Number(e.id)), ds = isNaN(d) ? "" : d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear();
+            return `<div class="exp-item"><div class="t">${esc(e.name)}<small>${esc(e.cat || "أخرى")} · ${ds}</small></div><b>-${fmt(e.amount)}</b><button class="del-btn" onclick="deleteExpense(${Number(e.id)})" aria-label="حذف" type="button"><i class="fas fa-trash-alt"></i></button></div>`;
+        }).join("") : '<div class="empty">لا توجد مصاريف في هذه الفترة</div>';
     }
 
-    // التشغيل الأولي
+    function updateAI(c) {
+        const tips = [];
+        let status = c.net < 0 ? "خسارة مالية مؤقتة" : (c.net < 5000 ? "الأرباح حرجة" : "وضع مالي مستقر");
+        if (c.debtPct > 20) tips.push(`هناك ${c.debtPct}% من أموالك ديون. تحصيلها سيغير وضعك تمامًا، ابدأ بأكبر المدينين أعلاه.`);
+        else tips.push("إدارة الديون لديك ممتازة، حافظ على هذا الانضباط.");
+        const m = window.__months || [];
+        if (m.length === 6 && m[4].inc > 0) {
+            const ch = Math.round((m[5].inc - m[4].inc) / m[4].inc * 100);
+            tips.push(ch >= 0 ? `مداخيل هذا الشهر أعلى من الشهر الماضي بنسبة ${ch}%.` : `مداخيل هذا الشهر أقل من الشهر الماضي بنسبة ${Math.abs(ch)}%.`);
+        }
+        if (c.income > 0 && c.expTotal / c.income > 0.5) tips.push("مصاريفك تتجاوز نصف مداخيلك، راجع أكبر بند في المصاريف.");
+        if (c.goal > 0) tips.push(c.mIncome >= c.goal ? "حققت هدف هذا الشهر، بارك الله لك." : `بقي ${fmt(c.goal - c.mIncome)} لبلوغ هدف هذا الشهر.`);
+        document.getElementById("aiBox").innerHTML = `<b>الحالة العامة: ${status}</b>` + tips.map(t => `<div class="tip">${esc(t)}</div>`).join("");
+    }
+
+    function summaryText() {
+        const c = cfg(), L = LAST || {};
+        return [`ملخص مالي · ${periodName()}`, c.school || c.teacher || "",
+            `المداخيل: ${fmt(L.income)}`, `المصاريف: ${fmt(L.expTotal)}`, `الصافي: ${fmt(L.net)}`,
+            `الديون العالقة: ${fmt(L.debt)}`, `نسبة التحصيل: ${L.rate}%`].filter(Boolean).join("\n");
+    }
+    async function shareSummary() {
+        const t = summaryText();
+        try { if (navigator.share) { await navigator.share({ title: "الملخص المالي", text: t }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+        window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
+    }
+    function exportCsv() {
+        const L = LAST || {};
+        const rows = [["الملخص المالي", periodName()], ["المداخيل", L.income], ["المصاريف", L.expTotal], ["الصافي", L.net], ["الديون", L.debt], ["نسبة التحصيل %", L.rate], [],
+            ["الشهر", "مداخيل", "مصاريف"], ...(window.__months || []).map(d => [d.label, d.inc, d.exp]), [],
+            ["المصروف", "الصنف", "المبلغ", "التاريخ"], ...EXP.map(e => [e.name, e.cat || "أخرى", e.amount, new Date(Number(e.id)).toLocaleDateString("en-GB")]), [],
+            ["التلميذ", "الفوج", "المدفوع", "الدين"], ...STU.map(s => [s.name, s.group || "", s.paid || 0, s.debt || 0])];
+        KPdf.saveBlob(KPdf.csvBlob(rows), "التحليل_المالي_" + new Date().toISOString().slice(0, 10) + ".csv");
+    }
+
+    document.getElementById("periods").onclick = e => {
+        const b = e.target.closest(".chip"); if (!b) return;
+        PERIOD = b.dataset.p;
+        document.querySelectorAll("#periods .chip").forEach(c => c.classList.toggle("on", c === b));
+        refreshAll();
+    };
+    document.getElementById("goalEditBtn").onclick = () => {
+        const g = document.getElementById("goalEdit"); g.style.display = g.style.display === "none" ? "flex" : "none";
+        try { document.getElementById("goalInp").value = localStorage.getItem(GOAL_KEY()) || ""; } catch (e) {}
+    };
+    document.getElementById("goalSave").onclick = () => {
+        try { localStorage.setItem(GOAL_KEY(), String(Math.max(0, Number(document.getElementById("goalInp").value) || 0))); } catch (e) {}
+        document.getElementById("goalEdit").style.display = "none"; refreshAll();
+    };
+    window.addEventListener("resize", () => { if (db) renderMonthChart(KReceipts.list()); });
+
     openDB().then(refreshAll).catch(err => alert("خطأ في قاعدة البيانات: " + err));
 </script>
 <script src="pwa.js" defer></script>

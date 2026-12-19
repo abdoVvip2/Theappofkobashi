@@ -21,6 +21,7 @@
     return rec;
   }
   const get = no => read().find(x => x.no === Number(no)) || null;
+  const remove = no => { const l = read().filter(x => x.no !== Number(no)); write(l); return l.length; };
 
   function toast(rec) {
     const el = document.createElement("div");
@@ -31,5 +32,5 @@
   }
 
   window.waNum = waNum;
-  window.KReceipts = { list: read, add, get, toast };
+  window.KReceipts = { list: read, add, get, remove, toast };
 })();

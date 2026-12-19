@@ -262,6 +262,84 @@
             `;
             container.appendChild(groupDiv);
         });
+
+        // بطاقة الملف الشامل: كل الأفواج وكل التلاميذ في ملف واحد
+        if (groups.length > 1) {
+            const all = document.createElement("div");
+            all.className = "group-card";
+            all.style.borderColor = "#bfdbfe";
+            all.innerHTML = `
+                <div class="group-info">
+                    <h3><i class="fas fa-layer-group"></i> كل الأفواج في ملف واحد</h3>
+                    <div class="group-meta">
+                        <span class="meta-badge">${lat(groups.length)} فوج</span>
+                        <span class="meta-badge"><i class="fas fa-users"></i> ${lat(students.length)} تلميذ</span>
+                    </div>
+                </div>
+                <div style="color:var(--slate);font-size:.85rem;font-weight:600">ملف واحد يضم سجل حضور ودفع جميع الأفواج وتلاميذها، قسمًا بعد قسم.</div>
+                <div class="export-row">
+                    <button class="btn-export" onclick="downloadAllPdf(this, false)"><i class="fas fa-file-pdf"></i> تحميل PDF</button>
+                    <button class="btn-export btn-csv" onclick="downloadAllCsv()"><i class="fas fa-file-excel"></i> تحميل Excel</button>
+                    <button class="btn-export" style="background:#0f766e" onclick="downloadAllPdf(this, true)"><i class="fas fa-share-nodes"></i> مشاركة</button>
+                </div>`;
+            container.insertBefore(all, container.firstChild);
+        }
+    }
+
+    // ═══ ملف شامل لكل الأفواج (محليًا على الجهاز) ═══
+    function buildAllEl() {
+        const el = document.createElement("div");
+        el.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0f172a;padding:40px;direction:rtl;font-family:'Cairo','Segoe UI',Tahoma,sans-serif;box-sizing:border-box;";
+        const total = window.__reports.reduce((a, r) => a + r.gSt.length, 0);
+        let html = `<div style="border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:22px;">
+            <div style="font-size:24px;font-weight:900;">سجل الحضور والدفع — كل الأفواج</div>
+            <div style="font-size:15px;color:#475569;margin-top:4px;">${window.__reports.length} فوج · ${total} تلميذ · ${new Date().toLocaleDateString('ar-DZ')}</div></div>`;
+        window.__reports.forEach(({ g, gSt }) => {
+            const { head, rows } = reportRows(g, gSt);
+            const th = head.map(h => `<th style="border:1px solid #cbd5e1;background:#eff6ff;padding:7px 4px;font-size:12px;">${h}</th>`).join("");
+            const trs = rows.map(r => "<tr>" + r.map((c, k) =>
+                `<td style="border:1px solid #e2e8f0;padding:6px 4px;font-size:12px;text-align:${k===0?'right':'center'};${c==='غائب'?'color:#dc2626;':''}${c==='حاضر'?'color:#16a34a;':''}">${c}</td>`).join("") + "</tr>").join("")
+                || `<tr><td colspan="${head.length}" style="padding:10px;color:#94a3b8;text-align:center">لا تلاميذ في هذا الفوج</td></tr>`;
+            html += `<div style="margin-bottom:26px;"><div style="font-size:17px;font-weight:900;margin-bottom:8px;border-right:5px solid #2563eb;padding-right:10px;">فوج ${g.name} <span style="font-size:12px;color:#64748b;font-weight:700;">· ${gSt.length} تلميذ</span></div>
+                <table style="width:100%;border-collapse:collapse;"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`;
+        });
+        html += `<div style="margin-top:10px;font-size:11px;color:#94a3b8;text-align:left;">كناشي Pro</div>`;
+        el.innerHTML = html;
+        document.body.appendChild(el);
+        return el;
+    }
+
+    async function downloadAllPdf(btn, share) {
+        const label = btn.innerHTML;
+        btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جارٍ التجهيز...';
+        const el = buildAllEl();
+        try {
+            if (typeof html2canvas === "undefined") throw new Error("no-lib");
+            if (document.fonts && document.fonts.ready) await document.fonts.ready;
+            const canvas = await html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+            const blob = buildPdf(canvasToPages(canvas)), name = "كل_الأفواج_" + new Date().toISOString().slice(0, 10) + ".pdf";
+            if (share) {
+                try {
+                    const f = new File([blob], name, { type: "application/pdf" });
+                    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "سجل كل الأفواج" }); return; }
+                } catch (e) { if (e && e.name === "AbortError") return; }
+            }
+            saveBlob(blob, name);
+        } catch (e) {
+            alert("تعذر إنشاء الملف (تحتاج مكتبة التصوير اتصالًا بالإنترنت في أول استعمال). جرّب تحميل Excel بدلًا منه.");
+        } finally {
+            el.remove(); btn.disabled = false; btn.innerHTML = label;
+        }
+    }
+
+    function downloadAllCsv() {
+        const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+        const lines = [[`سجل الحضور والدفع - كل الأفواج`], [`التاريخ: ${new Date().toLocaleDateString('ar-DZ')}`], []];
+        window.__reports.forEach(({ g, gSt }) => {
+            const { head, rows } = reportRows(g, gSt);
+            lines.push([`فوج ${g.name}`], head, ...rows, []);
+        });
+        saveBlob(new Blob(["﻿" + lines.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }), "كل_الأفواج_" + new Date().toISOString().slice(0, 10) + ".csv");
     }
 
     // ═══ كل التقارير تُولَّد وتُحمَّل محليًا على الجهاز — لا يُرسل أي شيء إلى الخارج ═══

@@ -255,20 +255,62 @@
             .header-info h1 { font-size: 1rem; }
             .modal-body { padding: 20px 18px; border-radius: 24px; }
         }
+
+        /* ===== تصميم جديد: ترويسة وتبويبات وقائمة اليوم ===== */
+        .app-header .back{width:42px;height:42px;border-radius:13px;background:#f1f5f9;color:var(--text-main);display:flex;align-items:center;justify-content:center;text-decoration:none;flex-shrink:0}
+        .header-info{flex:1;min-width:0}
+        .header-info h1{color:var(--text-main)}
+        .stats-container.four{grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;padding:12px 12px 4px}
+        .stats-container.four .stat-card{padding:10px 4px;border-radius:16px}
+        .stats-container.four .stat-card b{font-size:1rem}
+        .stats-container.four .stat-card small{font-size:.66rem}
+        .tabs{display:flex;gap:6px;margin:10px 12px 0;background:#e2e8f0;padding:4px;border-radius:16px}
+        .tab{flex:1;border:none;background:none;padding:11px;border-radius:12px;font:inherit;font-weight:800;font-size:.9rem;color:var(--text-gray);cursor:pointer}
+        .tab.on{background:var(--white);color:var(--primary);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+        .day-strip{display:flex;gap:8px;overflow-x:auto;padding:12px 12px 4px;scrollbar-width:none}
+        .day-strip::-webkit-scrollbar{display:none}
+        .dchip{flex:0 0 auto;min-width:62px;border:1px solid var(--border);background:var(--white);border-radius:16px;padding:8px 6px;text-align:center;font:inherit;cursor:pointer}
+        .dchip b{display:block;font-size:.82rem;color:var(--text-main)}
+        .dchip small{display:block;font-size:.68rem;color:var(--text-gray);font-weight:700;margin-top:2px}
+        .dchip.today b{color:var(--primary)}
+        .dchip.on{background:var(--text-main);border-color:var(--text-main)}
+        .dchip.on b,.dchip.on small{color:#fff}
+        .agenda{padding:8px 12px 4px}
+        .ag-head{display:flex;align-items:center;justify-content:space-between;margin:8px 2px 10px;font-weight:900}
+        .ag-head small{color:var(--text-gray);font-weight:700}
+        .ag-add{border:none;background:var(--primary);color:#fff;border-radius:13px;padding:9px 14px;font:inherit;font-weight:800;font-size:.84rem;cursor:pointer;display:flex;gap:6px;align-items:center}
+        .ag-item{display:flex;gap:12px;background:var(--white);border:1px solid var(--border);border-radius:18px;padding:12px;margin-bottom:10px;cursor:pointer;position:relative;overflow:hidden}
+        .ag-item::before{content:"";position:absolute;top:0;right:0;width:5px;height:100%;background:var(--c,#2d8cf0)}
+        .ag-item.live{border-color:#34d399;background:#f0fdf9}
+        .ag-item.done{opacity:.55}
+        .ag-time{min-width:58px;text-align:center;font-weight:900;font-size:.92rem;line-height:1.35;padding-right:4px}
+        .ag-time small{display:block;color:var(--text-gray);font-weight:700;font-size:.72rem}
+        .ag-main{flex:1;min-width:0}
+        .ag-main b{display:block;font-size:.98rem}
+        .ag-main span{display:block;color:var(--text-gray);font-size:.8rem;font-weight:600;margin-top:2px}
+        .ag-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+        .tg{font-size:.68rem;font-weight:800;border-radius:999px;padding:3px 9px;background:#eff6ff;color:var(--primary)}
+        .tg.live{background:#d1fae5;color:#047857}.tg.warn{background:#fee2e2;color:#b91c1c}.tg.grp{background:#f3e8ff;color:#7c3aed}
+        .ag-empty{text-align:center;color:var(--text-gray);padding:34px 10px;font-weight:700;line-height:1.9}
+        .ag-empty i{display:block;font-size:2.2rem;opacity:.35;margin-bottom:8px}
+        .week-acts{display:flex;gap:8px;padding:2px 12px 12px}
+        .week-acts button{flex:1;border:none;border-radius:14px;padding:12px;font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;background:#e2e8f0;color:var(--text-main);display:flex;align-items:center;justify-content:center;gap:6px}
+        .week-acts button.g{background:#16a34a;color:#fff}
+        @media (max-width:380px){.stats-container.four{grid-template-columns:1fr 1fr}}
     </style>
 </head>
 <body>
 
     <header class="app-header">
+        <a href="home.html" class="back" aria-label="رجوع"><i class="fas fa-chevron-right"></i></a>
         <div class="header-info">
-            <h1>كناشي Pro <i class="fas fa-check-circle"></i></h1>
+            <h1>جدول عملي</h1>
             <p id="topDate">جاري التحديث...</p>
         </div>
         <div class="header-actions">
             <button class="icon-btn download" id="downloadBtn" onclick="downloadSchedule()" title="تحميل الجدول">
                 <i class="fas fa-download"></i>
             </button>
-            <div class="icon-btn"><i class="fas fa-calendar-alt"></i></div>
         </div>
     </header>
 
@@ -280,17 +322,30 @@
         </div>
     </div>
 
-    <div class="stats-container">
-        <div class="stat-card">
-            <small>الحالة الآن</small>
-            <b id="workStatus">تحقق...</b>
-        </div>
-        <div class="stat-card">
-            <small>إجمالي الحصص</small>
-            <b id="sessionCounter">0</b>
+    <div class="stats-container four">
+        <div class="stat-card"><small>الحالة الآن</small><b id="workStatus">تحقق...</b></div>
+        <div class="stat-card"><small>حصص الأسبوع</small><b id="sessionCounter">0</b></div>
+        <div class="stat-card"><small>ساعات الأسبوع</small><b id="weekHours">0</b></div>
+        <div class="stat-card"><small>أنشط يوم</small><b id="busyDay">—</b></div>
+    </div>
+
+    <div class="tabs" id="tabs">
+        <button class="tab on" data-t="day" type="button"><i class="fas fa-list-check"></i> اليوم</button>
+        <button class="tab" data-t="week" type="button"><i class="fas fa-table-cells"></i> الأسبوع</button>
+    </div>
+
+    <div id="dayView">
+        <div class="day-strip" id="dayStrip"></div>
+        <div class="agenda">
+            <div class="ag-head"><div id="agTitle">حصص اليوم<br><small id="agSub"></small></div><button class="ag-add" id="agAdd" type="button"><i class="fas fa-plus"></i> إضافة حصة</button></div>
+            <div id="agList"></div>
         </div>
     </div>
 
+    <div id="weekView" style="display:none">
+    <div class="week-acts">
+        <button class="g" id="shareWeek" type="button"><i class="fas fa-share-nodes"></i> مشاركة الجدول كنص</button>
+    </div>
     <section class="table-section">
         <div class="scroll-wrapper" id="scrollWrapper">
             <table>
@@ -304,6 +359,7 @@
             <div id="sessionsOverlay"></div>
         </div>
     </section>
+    </div>
 
     <div class="overlay-modal" id="editModal">
         <div class="modal-body">
@@ -804,6 +860,91 @@
                 btn.innerHTML = '<i class="fas fa-download"></i>';
             }
         };
+
+        /* ===== واجهة اليوم والأسبوع (إضافة فقط — لا تغيّر منطق الشبكة) ===== */
+        const DAY_IDS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+        let AG_DAY = DAY_IDS[new Date().getDay()];
+        const hhmm = t => String(t || "");
+        const durLabel = (a, b) => { const m = Math.round((timeToDecimal(b) - timeToDecimal(a)) * 60), h = Math.floor(m / 60), r = m % 60; return (h ? h + " س" : "") + (h && r ? " و" : "") + (r ? r + " د" : ""); };
+        function daySessionsFull(dayId) {
+            return [...(GROUP_SESSIONS[dayId] || []), ...(getAllData()[dayId] || [])].sort((a, b) => timeToDecimal(a.start) - timeToDecimal(b.start));
+        }
+        function weekStats() {
+            let n = 0, mins = 0, best = null, bestN = 0;
+            CORE.days.forEach(d => { const l = daySessionsFull(d.id); n += l.length; l.forEach(s => mins += Math.max(0, (timeToDecimal(s.end) - timeToDecimal(s.start)) * 60));
+                if (l.length > bestN) { bestN = l.length; best = d.label; } });
+            return { n, hours: Math.round(mins / 6) / 10, busiest: best, busiestN: bestN };
+        }
+        function renderAgenda() {
+            const now = new Date(), todayId = DAY_IDS[now.getDay()], nowDec = now.getHours() + now.getMinutes() / 60;
+            // شريط الأيام
+            const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - now.getDay());
+            document.getElementById("dayStrip").innerHTML = CORE.days.map((d, i) => {
+                const dt = new Date(startOfWeek); dt.setDate(startOfWeek.getDate() + i);
+                return `<button class="dchip${d.id === todayId ? " today" : ""}${d.id === AG_DAY ? " on" : ""}" data-d="${d.id}" type="button"><b>${d.label}</b><small>${daySessionsFull(d.id).length} حصة · ${dt.getDate()}/${dt.getMonth() + 1}</small></button>`;
+            }).join("");
+            const label = (CORE.days.find(d => d.id === AG_DAY) || {}).label || "";
+            const list = daySessionsFull(AG_DAY), isToday = AG_DAY === todayId;
+            document.getElementById("agTitle").firstChild.textContent = isToday ? "حصص اليوم" : "حصص " + label;
+            let totalMin = 0; list.forEach(s => totalMin += (timeToDecimal(s.end) - timeToDecimal(s.start)) * 60);
+            const th = Math.floor(totalMin / 60), tm = Math.round(totalMin % 60);
+            document.getElementById("agSub").textContent = list.length ? (list.length + " حصة · " + (th ? th + " س " : "") + (tm ? tm + " د" : "")).trim() : "يوم فارغ";
+            document.getElementById("agList").innerHTML = list.length ? list.map((s, i) => {
+                const a = timeToDecimal(s.start), b = timeToDecimal(s.end);
+                const live = isToday && nowDec >= a && nowDec < b, done = isToday && nowDec >= b;
+                const clash = list.some((o, j) => j !== i && timeToDecimal(o.start) < b && timeToDecimal(o.end) > a);
+                const tags = [live ? '<span class="tg live">جارية الآن</span>' : (done ? '<span class="tg">انتهت</span>' : (isToday ? '<span class="tg">قادمة</span>' : "")),
+                    s.source === "group" ? '<span class="tg grp">من الأفواج</span>' : "", clash ? '<span class="tg warn">تعارض في الوقت</span>' : ""].join("");
+                return `<div class="ag-item${live ? " live" : ""}${done ? " done" : ""}" style="--c:${escapeHtml(s.color || "#2d8cf0")}" data-i="${i}"><div class="ag-time">${hhmm(s.start)}<small>${hhmm(s.end)}</small></div>
+                    <div class="ag-main"><b>${escapeHtml(s.subject)}</b><span>${s.source === "group" ? "فوج" : escapeHtml(s.group)} · ${durLabel(s.start, s.end)}</span><div class="ag-tags">${tags}</div></div></div>`;
+            }).join("") : `<div class="ag-empty"><i class="fas fa-mug-hot"></i>لا توجد حصص في هذا اليوم.<br>اضغط «إضافة حصة» أو أضف أفواجًا من صفحة الأفواج.</div>`;
+            window.__agList = list;
+            const w = weekStats();
+            document.getElementById("weekHours").innerText = w.hours;
+            document.getElementById("busyDay").innerText = w.busiest || "—";
+        }
+        document.getElementById("dayStrip").onclick = e => { const b = e.target.closest(".dchip"); if (!b) return; AG_DAY = b.dataset.d; renderAgenda(); const on = document.querySelector(".dchip.on"); if (on && on.scrollIntoView) try { on.scrollIntoView({ inline: "center", block: "nearest" }); } catch (x) {} };
+        document.getElementById("agList").onclick = e => {
+            const it = e.target.closest(".ag-item"); if (!it) return;
+            const s = (window.__agList || [])[Number(it.dataset.i)]; if (!s) return;
+            const lab = (CORE.days.find(d => d.id === AG_DAY) || {}).label;
+            if (s.source === "group") { if (confirm(`"${s.subject}" فوج مأخوذ من صفحة الأفواج.\nهل تريد فتح صفحة الأفواج لتعديله؟`)) location.href = "groups.html"; }
+            else openEditEditor(AG_DAY, lab, s);
+        };
+        document.getElementById("agAdd").onclick = () => {
+            const lab = (CORE.days.find(d => d.id === AG_DAY) || {}).label, list = daySessionsFull(AG_DAY);
+            let st = "16:00"; if (list.length) { const last = list[list.length - 1].end; st = last; }
+            const [h, m] = st.split(":").map(Number), en = String(Math.min(23, h + 1)).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+            openAddEditor(AG_DAY, lab, st, en);
+        };
+        document.getElementById("tabs").onclick = e => {
+            const b = e.target.closest(".tab"); if (!b) return;
+            document.querySelectorAll("#tabs .tab").forEach(t => t.classList.toggle("on", t === b));
+            const wk = b.dataset.t === "week";
+            document.getElementById("dayView").style.display = wk ? "none" : "";
+            document.getElementById("weekView").style.display = wk ? "" : "none";
+            if (wk) requestAnimationFrame(() => { layoutSessions(); runTimeLogic(); });
+        };
+        document.getElementById("shareWeek").onclick = async () => {
+            const c = (() => { try { return JSON.parse(localStorage.getItem("kanashi_card_cfg") || "{}"); } catch (e) { return {}; } })();
+            const lines = ["جدول الأسبوع" + (c.school || c.teacher ? " — " + (c.school || c.teacher) : "")];
+            CORE.days.forEach(d => { const l = daySessionsFull(d.id); if (!l.length) return;
+                lines.push("", d.label + ":"); l.forEach(s => lines.push(`  ${s.start} - ${s.end}  ${s.subject}${s.source === "group" ? "" : " (" + s.group + ")"}`)); });
+            const text = lines.join("\n");
+            try { if (navigator.share) { await navigator.share({ title: "جدول الأسبوع", text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+            window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+        };
+        /* أي إعادة رسم للشبكة (بعد الحفظ/الحذف/تحديث الأفواج) تحدّث قائمة اليوم أيضًا */
+        const __layoutOrig = layoutSessions;
+        layoutSessions = function () { __layoutOrig.apply(this, arguments); try { renderAgenda(); } catch (e) {} };
+        const __dl = window.downloadSchedule;
+        window.downloadSchedule = async function () {
+            const wv = document.getElementById("weekView"), was = wv.style.display === "none";
+            if (was) { wv.style.display = ""; await new Promise(r => requestAnimationFrame(() => r())); }
+            try { await __dl(); } finally { if (was) wv.style.display = "none"; }
+        };
+        renderAgenda();
+        setTimeout(() => { const on = document.querySelector(".dchip.on"); if (on && on.scrollIntoView) try { on.scrollIntoView({ inline: "center", block: "nearest" }); } catch (x) {} }, 60);
 
         start();
     </script>
