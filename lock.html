@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="theme.js"></script>
+<script src="license.js"></script><script src="guard.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>قفل التطبيق - كناشي</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<style>
+:root{--bg:#f1f5f9;--white:#fff;--dark:#0f172a;--teal:#0f766e;--slate:#64748b;--line:#e2e8f0;--green:#16a34a;--red:#dc2626}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);font-family:'Cairo','Segoe UI',Tahoma,sans-serif;color:var(--dark);min-height:100vh}
+.top{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--white);border-bottom:1px solid var(--line)}
+.back{width:42px;height:42px;border-radius:13px;background:#f1f5f9;color:var(--dark);display:flex;align-items:center;justify-content:center;text-decoration:none}
+.top h1{margin:0;font-size:1.05rem;font-weight:900}
+.wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+.hero{background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;border-radius:22px;padding:20px;display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.hero .ic{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0}
+.hero b{display:block;font-size:1.05rem;font-weight:900}.hero span{font-size:.82rem;opacity:.85;font-weight:600;line-height:1.7}
+.card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:.95rem;font-weight:900}
+.st{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
+.pill{padding:5px 12px;border-radius:99px;font-size:.78rem;font-weight:900}
+.pill.on{background:#dcfce7;color:#15803d}.pill.off{background:#f1f5f9;color:var(--slate)}
+label{display:block;font-size:.8rem;font-weight:800;color:var(--slate);margin:10px 0 5px}
+input[type=password],input[type=tel],select{width:100%;padding:13px;border:1.5px solid var(--line);border-radius:13px;font:inherit;font-weight:800;font-size:1rem;text-align:center;letter-spacing:.3em;background:#fff;color:var(--dark)}
+select{letter-spacing:0;text-align:right}
+.btn{width:100%;margin-top:12px;padding:14px;border:0;border-radius:14px;font:inherit;font-weight:900;font-size:.95rem;cursor:pointer;background:var(--teal);color:#fff}
+.btn.sec{background:#f1f5f9;color:var(--dark)}.btn.red{background:#fee2e2;color:var(--red)}
+.msg{margin-top:10px;font-weight:800;font-size:.85rem;min-height:20px}.msg.ok{color:var(--green)}.msg.err{color:var(--red)}
+.note{font-size:.8rem;color:var(--slate);font-weight:600;line-height:1.9}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="top"><a class="back" href="home.html" aria-label="رجوع"><i class="fas fa-chevron-right"></i></a><h1>قفل التطبيق</h1></div>
+<div class="wrap">
+  <div class="hero"><div class="ic"><i class="fas fa-lock"></i></div><div><b>احمِ بيانات تلاميذك</b><span>إن أعرت هاتفك لأحد فلن يفتح كناشي إلا برقمك السري.</span></div></div>
+
+  <div class="card"><div class="st"><span>حالة القفل</span><span class="pill off" id="pill">غير مفعّل</span></div></div>
+
+  <div class="card" id="setCard">
+    <h3 id="setTitle">تفعيل القفل</h3>
+    <div id="oldBox" class="hide"><label>الرقم الحالي</label><input type="password" id="old" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    <label>الرقم السري الجديد (4 إلى 6 أرقام)</label><input type="password" id="p1" inputmode="numeric" maxlength="6" autocomplete="off">
+    <label>أعد كتابة الرقم</label><input type="password" id="p2" inputmode="numeric" maxlength="6" autocomplete="off">
+    <button class="btn" id="save" type="button">حفظ الرقم السري</button>
+    <div class="msg" id="m1"></div>
+  </div>
+
+  <div class="card hide" id="optCard">
+    <h3>متى يُقفل التطبيق؟</h3>
+    <select id="mins"><option value="0">في كل مرة أغادر فيها التطبيق</option><option value="1">بعد دقيقة من الخروج</option><option value="5">بعد 5 دقائق من الخروج</option><option value="30">بعد 30 دقيقة من الخروج</option></select>
+    <button class="btn sec" id="now" type="button"><i class="fas fa-lock"></i> اقفل الآن</button>
+    <button class="btn red" id="off" type="button">إيقاف القفل</button>
+    <div class="msg" id="m2"></div>
+  </div>
+
+  <div class="card"><h3>ملاحظات</h3><div class="note">
+    الرقم محفوظ على جهازك فقط ولا يُرسل إلى أي مكان.<br>
+    بعد 5 محاولات خاطئة ينتظر المستخدم 30 ثانية.<br>
+    إن نسيت الرقم، اضغط «نسيت الرقم السري» في شاشة القفل واكتب كود اشتراكك لإلغاء القفل.
+  </div></div>
+</div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function L(){return window.KLock}
+  function render(){
+    var k=L();if(!k)return;var on=k.enabled();
+    $("pill").textContent=on?"مفعّل":"غير مفعّل";$("pill").className="pill "+(on?"on":"off");
+    $("oldBox").classList.toggle("hide",!on);$("optCard").classList.toggle("hide",!on);
+    $("setTitle").textContent=on?"تغيير الرقم السري":"تفعيل القفل";
+    try{var p=JSON.parse(localStorage.getItem("kanashi_pin")||"null");if(p)$("mins").value=String(p.mins);}catch(e){}
+  }
+  function say(id,t,ok){var e=$(id);e.textContent=t;e.className="msg "+(ok?"ok":"err");}
+  $("save").onclick=function(){
+    var k=L();if(!k){say("m1","تعذّر تحميل القفل، أعد فتح الصفحة");return;}
+    var a=$("p1").value.trim(),b=$("p2").value.trim();
+    if(k.enabled()&&!k.check($("old").value.trim())){say("m1","الرقم الحالي غير صحيح");return;}
+    if(!/^\d{4,6}$/.test(a)){say("m1","الرقم السري يجب أن يتكوّن من 4 إلى 6 أرقام");return;}
+    if(a!==b){say("m1","الرقمان غير متطابقين");return;}
+    var mins=k.enabled()?Number($("mins").value):5;
+    if(!k.set(a,mins)){say("m1","تعذّر الحفظ على هذا المتصفح");return;}
+    k.touch();$("p1").value=$("p2").value=$("old").value="";say("m1","تم حفظ الرقم السري",true);render();
+  };
+  $("mins").onchange=function(){L().setMins(Number(this.value));say("m2","تم حفظ الاختيار",true);};
+  $("now").onclick=function(){L().lockNow();};
+  $("off").onclick=function(){if(confirm("إيقاف قفل التطبيق؟")){L().off();say("m2","تم إيقاف القفل",true);render();}};
+  var n=0,t=setInterval(function(){n++;if(window.KLock||n>40){clearInterval(t);render();}},100);
+})();
+</script>
+<script src="pwa.js" defer></script>
+</body>
+</html>

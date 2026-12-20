@@ -593,7 +593,7 @@
         <a class="status-item st-bak" id="stBackup" href="backup.html" style="display:none">
             <i class="fas fa-triangle-exclamation"></i>
             <div class="s-main" id="stBackupText"></div>
-            <span><i class="fas fa-chevron-left" style="width:auto;height:auto;background:none;color:var(--text-muted)"></i></span>
+            <button type="button" id="stBackupLater" style="border:0;background:rgba(0,0,0,.06);border-radius:10px;padding:7px 10px;font:inherit;font-weight:800;font-size:.72rem;cursor:pointer;color:inherit">لاحقًا</button>
         </a>
         <a class="status-item st-ren" id="stRenew" href="renewals.html" style="display:none">
             <i class="fas fa-calendar-check"></i>
@@ -691,6 +691,10 @@
         <a href="backup.html" class="grid-item item-teal">
             <div class="icon-wrap"><i class="fas fa-cloud-arrow-up"></i></div>
             <span>نسخ احتياطي</span>
+        </a>
+        <a href="lock.html" class="grid-item item-orange">
+            <div class="icon-wrap"><i class="fas fa-lock"></i></div>
+            <span>قفل التطبيق</span>
         </a>
         <a href="https://wa.me/213794718092" target="_blank" rel="noopener" onclick="return kContact(event)" class="grid-item item-pink">
             <div class="icon-wrap"><i class="fab fa-whatsapp"></i></div>
@@ -1129,8 +1133,12 @@
     try {
         const ts = Number(localStorage.getItem("__lastBackupTs__") || 0);
         const days = ts ? Math.floor((Date.now() - ts) / 86400000) : null;
-        if (days === null || days >= 7) {
+        const snooze = Number(localStorage.getItem("kanashi_bk_snooze") || 0);
+        const first = Number(localStorage.getItem("kanashi_first_open") || 0) || (localStorage.setItem("kanashi_first_open", String(Date.now())), Date.now());
+        const young = days === null && Date.now() - first < 3 * 86400000;      // مستخدم جديد: لا نزعجه في أيامه الأولى
+        if ((days === null || days >= 7) && !young && Date.now() > snooze) {
             document.getElementById("stBackup").style.display = "flex";
+            document.getElementById("stBackupLater").onclick = function (e) { e.preventDefault(); e.stopPropagation(); try { localStorage.setItem("kanashi_bk_snooze", String(Date.now() + 3 * 86400000)); } catch (x) {} document.getElementById("stBackup").style.display = "none"; };
             document.getElementById("stBackupText").innerHTML = days === null
                 ? "لم تنشئ نسخة احتياطية بعد<small>احمِ بياناتك بنسخة على جهازك</small>"
                 : "آخر نسخة احتياطية قبل " + days + " يومًا<small>يُنصح بتحديثها أسبوعيًا</small>";

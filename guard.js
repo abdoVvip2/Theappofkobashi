@@ -6,7 +6,17 @@
   var de = document.documentElement, TOL = 10 * 60 * 1000, done = false;
   de.style.visibility = "hidden";
   function deny() { if (done) return; done = true; location.replace("index.html"); }
-  function allow() { if (done) return; done = true; de.style.visibility = ""; }
+  function allow() {
+    if (done) return; done = true;
+    var need = false;                                            // قفل الرقم السري: إن كان مفعّلًا نبقي الصفحة مخفية إلى أن يظهر القفل
+    try { var p = JSON.parse(localStorage.getItem("kanashi_pin") || "null"), la = Number(localStorage.getItem("kanashi_last_active") || 0); need = !!(p && p.h) && (!la || Date.now() - la > (p.mins || 0) * 60000); } catch (e) {}
+    var rv = function () { de.style.visibility = ""; };
+    try {
+      var s = document.createElement("script"); s.src = "lock.js"; s.async = true;
+      if (need) { s.onerror = rv; setTimeout(rv, 2500); } else rv();   // إن تعذّر lock.js تُفتح الصفحة ولا يُحبَس المستخدم
+      (document.head || de).appendChild(s);
+    } catch (e) { rv(); }
+  }
   (async function () {
     try {
       var now = Date.now(), rec = (KLicense.peek ? KLicense.peek("license") : null) || await KLicense.get("license");   // المرآة أولًا: لا انتظار إن تعثّر IndexedDB
