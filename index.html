@@ -552,6 +552,25 @@
         return 'fp_' + Math.abs(h).toString(16).padStart(8, '0');
     }
 
+    /* ========== تسجيل التفعيل (لوحة المطور): معرّف عشوائي لهذا التثبيت + وصف قصير للجهاز، دون أي بيانات شخصية ========== */
+    function installId() {
+        try { let v = localStorage.getItem("kanashi_install_id"); if (!v || !/^[a-z0-9]{10,24}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("kanashi_install_id", v); } return v; }
+        catch (e) { return getDeviceFingerprint().replace(/[^a-z0-9]/g, ""); }
+    }
+    function deviceLabel() {
+        const u = navigator.userAgent || "", os = /Android/i.test(u) ? "Android" : /iPhone|iPad|iPod/i.test(u) ? "iOS" : /Windows/i.test(u) ? "Windows" : /Mac/i.test(u) ? "Mac" : /Linux/i.test(u) ? "Linux" : "؟";
+        const br = /SamsungBrowser/i.test(u) ? "Samsung" : /Edg\//i.test(u) ? "Edge" : /Firefox/i.test(u) ? "Firefox" : /Chrome|CriOS/i.test(u) ? "Chrome" : /Safari/i.test(u) ? "Safari" : "؟";
+        return (os + " · " + br + " · " + screen.width + "x" + screen.height).slice(0, 60);
+    }
+    async function reportActivation(f, code, plan) {   // أفضل جهد: لا يُنتظر ولا يمنع الدخول إن فشل
+        try {
+            const r = f.m.ref(f.db, 'activations/' + code + '/' + installId()), now = Date.now();
+            const s = await withTimeout(f.m.get(r), 5000);
+            if (s.exists()) await withTimeout(f.m.update(r, { lastAt: now }), 5000);
+            else await withTimeout(f.m.set(r, { firstAt: now, lastAt: now, dev: deviceLabel(), plan: plan === "center" ? "center" : "teacher" }), 5000);
+        } catch (e) {}
+    }
+
     /* ========== سؤال الخادم عن الكود: valid / invalid، وترمي خطأ إن تعذّر الاتصال ========== */
     async function fetchLicense(code) {
         const f = await withTimeout(fb());
@@ -563,7 +582,9 @@
             try { await f.m.remove(f.m.ref(f.db, 'licenses/' + code)); } catch (e) {}   // لا يُحذف أبدًا كود مدى الحياة
             return { status: 'invalid' };
         }
-        return { status: 'valid', expiresAt: exp, plan: KLicense.recordPlan(d) };
+        const plan = KLicense.recordPlan(d);
+        reportActivation(f, code, plan);                  // دون await
+        return { status: 'valid', expiresAt: exp, plan };
     }
 
     async function checkTrialOnServer() {
