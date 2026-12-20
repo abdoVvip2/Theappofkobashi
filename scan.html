@@ -208,6 +208,18 @@ function feedback(ok,kind){
 function toggleSound(on){ try{localStorage.setItem("kanashi_scan_sound",on?"on":"off");}catch(e){} }
 function testSound(){ unlockAudio(); const was=soundOn(); if(!was){toggleSound(true);} feedback(true); setTimeout(()=>feedback(true,"last"),900); setTimeout(()=>feedback(false),1800); if(!was) setTimeout(()=>toggleSound(false),3000); }
 
+/* التحقق من أصالة إيصال (رمز QR مطبوع على الوصل) */
+function checkReceipt(raw){
+  const r=KReceipts.verify(raw);
+  if(r.state==="ok"){const x=r.rec,d=new Date(x.ts);
+    feedback(true);
+    return show("ok",`<b>وصل حقيقي</b><small>رقم ${x.no} · ${esc(x.name)}${x.group?" · "+esc(x.group):""}<br>المبلغ ${Number(x.amount).toLocaleString("en-US")} دج · ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}</small>`);}
+  feedback(false);
+  if(r.state==="fake") return show("err",`<b>وصل مزوّر</b><small>${esc(r.why)} لا تعتمد هذا الوصل.</small>`);
+  if(r.state==="missing") return show("warn",`<b>وصل غير موجود في سجلك</b><small>${esc(r.why)} قد يكون محذوفًا أو صادرًا من جهاز آخر أو مزوّرًا، فلا تعتمده دون مراجعة.</small>`);
+  show("err",`<b>رمز غير صالح</b><small>${esc(r.why)}</small>`);
+}
+
 function parseCode(raw){
   raw=String(raw||"").trim();
   const m=raw.match(/^KANASHI:1:(\d+)$/); if(m) return Number(m[1]);
@@ -306,9 +318,12 @@ async function scanFrame(){
       const raw=codes[0].rawValue, now=Date.now();
       if(!(raw===lastRaw&&now-lastAt<3500)){
         lastRaw=raw;lastAt=now;
+        if(KReceipts.isReceiptCode(raw)){checkReceipt(raw);}
+        else{
         const id=parseCode(raw);
         if(id===null){feedback(false);show("err","<b>رمز غير صالح</b><small>هذا ليس رمز بطاقة كناشي.</small>");}
         else await handleId(id);
+        }
       }
     }
   }catch(e){}
@@ -318,6 +333,7 @@ async function scanFrame(){
 /* ───────── إدخال USB / يدوي ───────── */
 document.getElementById("codeInput").addEventListener("keydown",async e=>{
   if(e.key!=="Enter")return;
+  if(KReceipts.isReceiptCode(e.target.value)){const v=e.target.value;e.target.value="";return checkReceipt(v);}
   const id=parseCode(e.target.value);e.target.value="";
   if(id===null){feedback(false);return show("err","<b>رمز غير صالح</b><small>هذا ليس رمز بطاقة كناشي.</small>");}
   await handleId(id);

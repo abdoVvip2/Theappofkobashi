@@ -31,6 +31,38 @@
     setTimeout(() => el.remove(), 9000);
   }
 
+  /* ===== توثيق الإيصال برمز QR =====
+     الحمولة: KANASHI:R:1:<الرقم>:<المبلغ>:<الوقت>:<توقيع>. التوقيع يُحسب بمفتاح سرّي مخزَّن على هذا الجهاز فقط،
+     والتحقق يقارن ما في الرمز مع السجل المحفوظ هنا، فلا يمكن لأحد اختلاق إيصال صالح دون سجلّك. */
+  const SK = "kanashi_rc_secret";
+  function secret() {
+    try {
+      let s = localStorage.getItem(SK);
+      if (!s) { const a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); s = Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(SK, s); }
+      return s;
+    } catch (e) { return "kanashi"; }
+  }
+  function hash53(str) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  }
+  const sig = rec => hash53(secret() + "|" + rec.no + "|" + Number(rec.amount) + "|" + rec.ts + "|" + (rec.studentId || "") + "|" + (rec.kind || "")).toString(36).slice(-8);
+  const payload = rec => "KANASHI:R:1:" + rec.no + ":" + Number(rec.amount) + ":" + Number(rec.ts).toString(36) + ":" + sig(rec);
+  const isReceiptCode = raw => /^KANASHI:R:/.test(String(raw || "").trim());
+  function verify(raw) {
+    const m = String(raw || "").trim().match(/^KANASHI:R:1:(\d+):(\d+):([0-9a-z]+):([0-9a-z]+)$/);
+    if (!m) return { state: "bad", why: "صيغة الرمز غير مطابقة لإيصالات كناشي." };
+    const no = Number(m[1]), amount = Number(m[2]), ts = parseInt(m[3], 36), rec = get(no);
+    if (!rec) return { state: "missing", no, amount, why: "لا يوجد إيصال بهذا الرقم في سجل هذا الجهاز." };
+    if (Number(rec.amount) !== amount) return { state: "fake", rec, why: "المبلغ في الرمز (" + amount + " دج) يخالف المسجَّل (" + Number(rec.amount) + " دج)." };
+    if (Number(rec.ts) !== ts) return { state: "fake", rec, why: "تاريخ الإصدار في الرمز يخالف المسجَّل." };
+    if (sig(rec) !== m[4]) return { state: "fake", rec, why: "توقيع الرمز غير صحيح." };
+    return { state: "ok", rec };
+  }
+
   window.waNum = waNum;
-  window.KReceipts = { list: read, add, get, remove, toast };
+  window.KReceipts = { list: read, add, get, remove, toast, payload, verify, isReceiptCode };
 })();

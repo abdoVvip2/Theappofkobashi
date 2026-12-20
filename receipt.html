@@ -58,7 +58,7 @@ body{margin:0;padding:14px;background:var(--bg);font-family:'Cairo','Segoe UI',T
 .bar .in{max-width:600px;margin:0 auto}
 .bar .cap{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;font-weight:800;color:var(--slate);margin-bottom:8px}
 .bar .cap button{border:none;background:none;color:var(--blue);font:inherit;font-weight:800;cursor:pointer;padding:2px 4px}
-.bar .row{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.bar .row{display:grid;grid-template-columns:1.3fr 1fr 1fr 52px;gap:8px}
 .btn{border:none;border-radius:14px;padding:13px 8px;font:inherit;font-weight:800;font-size:.9rem;cursor:pointer;background:var(--blue);color:#fff;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px}
 .btn.sec{background:#e2e8f0;color:var(--dark)} .btn.wa{background:#16a34a} .btn.red{background:#fee2e2;color:var(--red)}
 .btn:disabled{opacity:.6;cursor:wait}
@@ -82,9 +82,11 @@ body{margin:0;padding:14px;background:var(--bg);font-family:'Cairo','Segoe UI',T
     <button class="btn" id="bPdf" type="button"><i class="fas fa-file-pdf"></i> ملف PDF واحد</button>
     <button class="btn sec" id="bShare" type="button"><i class="fas fa-share-nodes"></i> مشاركة</button>
     <button class="btn sec" id="bCsv" type="button"><i class="fas fa-file-excel"></i> Excel</button>
+    <button class="btn red" id="bDel" type="button" aria-label="حذف المحدد"><i class="fas fa-trash"></i></button>
   </div>
 </div></div>
 <script src="receipts.js"></script>
+<script src="qr.js"></script>
 <script src="pdfkit.js"></script>
 <script>
 const demo=()=>{try{return localStorage.getItem("kanashi_demo")==="1"}catch(e){return false}};
@@ -99,7 +101,7 @@ const loadImg=src=>new Promise(res=>{if(!src)return res(null);const i=new Image(
 const F="Cairo,'Segoe UI',Tahoma,sans-serif";
 
 async function drawReceipt(rec,canvas){
-  const c=cfg(),W=900,H=1160,x=canvas.getContext("2d");canvas.width=W;canvas.height=H;
+  const c=cfg(),W=900,H=1340,x=canvas.getContext("2d");canvas.width=W;canvas.height=H;
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
   const logo=await loadImg(c.logo);
   x.fillStyle="#fff";x.fillRect(0,0,W,H);
@@ -127,7 +129,13 @@ async function drawReceipt(rec,canvas){
   // توقيع
   x.strokeStyle="#cbd5e1";x.lineWidth=2;x.beginPath();x.moveTo(W-330,H-150);x.lineTo(W-70,H-150);x.stroke();
   x.textAlign="center";x.fillStyle="#64748b";x.font="600 28px "+F;x.fillText("توقيع الأستاذ",W-200,H-112);
-  x.textAlign="left";x.fillStyle="#cbd5e1";x.font="700 26px "+F;x.fillText("كناشي",70,H-112);
+  // رمز QR للتحقق من أصالة الإيصال (يُمسح من «مسح الحضور» في كناشي)
+  try{
+    const qs=230,qx=70,qy=H-310;
+    x.fillStyle="#fff";x.strokeStyle="#e2e8f0";x.lineWidth=3;x.fillRect(qx-14,qy-14,qs+28,qs+28);x.strokeRect(qx-14,qy-14,qs+28,qs+28);
+    KQR.draw(x,qx,qy,qs,KReceipts.payload(rec),{border:1});
+    x.textAlign="center";x.fillStyle="#64748b";x.font="700 24px "+F;x.fillText("امسح للتحقق من الوصل",qx+qs/2,qy+qs+44,qs+40);
+  }catch(e){}
 }
 
 
@@ -198,19 +206,26 @@ function updateBar(){
   const b=document.getElementById("selAll");b.textContent=SEL.size===SHOWN.length?"إلغاء التحديد":"تحديد الكل";
   b.onclick=()=>{if(SEL.size===SHOWN.length)SEL.clear();else SHOWN.forEach(r=>SEL.add(r.no));draw();};
 }
-/* صفحة A4 واحدة لكل إيصال */
+/* أربعة إيصالات في كل ورقة A4 (2×2) مع خطوط قص */
 async function receiptsPdf(list,btn){
   const old=btn.innerHTML;btn.disabled=true;
   try{
-    const pages=[];
-    for(let i=0;i<list.length;i++){
-      btn.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> '+(i+1)+" / "+list.length;
-      const cv=document.createElement("canvas");await drawReceipt(list[i],cv);
-      const pc=document.createElement("canvas");pc.width=1000;pc.height=1414;const x=pc.getContext("2d");
-      x.fillStyle="#fff";x.fillRect(0,0,1000,1414);x.drawImage(cv,50,70,900,1160);
-      x.fillStyle="#94a3b8";x.font="600 22px "+F;x.textAlign="center";x.fillText("الصفحة "+(i+1)+" من "+list.length,500,1330);
+    const pages=[],PW=1600,PH=2263,CW=PW/2,CH=PH/2;
+    const sc=Math.min((CW-40)/900,(CH-40)/1340),w=900*sc,h=1340*sc;
+    for(let p=0;p<list.length;p+=4){
+      const pc=document.createElement("canvas");pc.width=PW;pc.height=PH;const x=pc.getContext("2d");
+      x.fillStyle="#fff";x.fillRect(0,0,PW,PH);
+      for(let k=0;k<4&&p+k<list.length;k++){
+        btn.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> '+(p+k+1)+" / "+list.length;
+        const cv=document.createElement("canvas");await drawReceipt(list[p+k],cv);
+        const col=k%2,row=Math.floor(k/2);               // الأول أعلى اليمين (اتجاه عربي)
+        const cx=(1-col)*CW+(CW-w)/2,cy=row*CH+(CH-h)/2;
+        x.drawImage(cv,cx,cy,w,h);
+        await new Promise(r=>setTimeout(r,0));
+      }
+      x.strokeStyle="#cbd5e1";x.lineWidth=2;x.setLineDash([14,10]);
+      x.beginPath();x.moveTo(CW,20);x.lineTo(CW,PH-20);x.moveTo(20,CH);x.lineTo(PW-20,CH);x.stroke();x.setLineDash([]);
       pages.push(KPdf.pageFromCanvas(pc));
-      await new Promise(r=>setTimeout(r,0));
     }
     return KPdf.buildPdf(pages);
   }finally{btn.innerHTML=old;btn.disabled=false;}
@@ -226,6 +241,10 @@ function wireBar(){
     try{KPdf.saveBlob(await receiptsPdf(l,e.currentTarget),"إيصالات_"+stamp()+".pdf");}catch(err){alert("تعذر إنشاء الملف. جرّب Excel أو قلّل عدد الإيصالات.");}};
   document.getElementById("bShare").onclick=async e=>{const l=target();if(!l.length)return;
     try{await KPdf.shareOrSave(await receiptsPdf(l,e.currentTarget),"إيصالات_"+stamp()+".pdf","إيصالات كناشي");}catch(err){alert("تعذرت المشاركة.");}};
+  document.getElementById("bDel").onclick=()=>{
+    if(!SEL.size){alert("حدّد الإيصالات التي تريد حذفها أولًا (اضغط على المربع بجانب كل إيصال).");return;}
+    if(!confirm("حذف "+SEL.size+" إيصال من السجل نهائيًا؟\nلن تتأثر ديون التلاميذ ولا مدفوعاتهم، لكن رموز QR المطبوعة لهذه الإيصالات لن يتحقق منها التطبيق بعد الحذف."))return;
+    [...SEL].forEach(n=>KReceipts.remove(n));SEL.clear();showList();};
   document.getElementById("bCsv").onclick=()=>{const l=target();if(!l.length)return;KPdf.saveBlob(KPdf.csvBlob(csvRows(l)),"إيصالات_"+stamp()+".csv");};
 }
 
