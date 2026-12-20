@@ -69,6 +69,23 @@ body{margin:0;padding:14px;background:var(--bg);font-family:'Cairo','Segoe UI',T
 .nav{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
 .nav a{flex:1}
 @media print{body{background:#fff;padding:0}.top,.btns,.search,.bar,.nav{display:none!important}.paper{border:none;padding:0}}
+
+/* التوقيع الاختياري */
+.sigc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 12px;display:flex;align-items:center;gap:12px}
+.sigc .pv{width:92px;height:50px;border:1.5px dashed #cbd5e1;border-radius:10px;background:#f8fafc;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;color:#94a3b8;font-size:.7rem;font-weight:700;text-align:center}
+.sigc .pv img{max-width:100%;max-height:100%}
+.sigc .tx{flex:1;min-width:0;font-weight:800;font-size:.86rem;line-height:1.6}.sigc .tx small{display:block;color:var(--slate);font-weight:600;font-size:.74rem}
+.sigc .ac{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.sigc button.l{border:none;background:#eff6ff;color:var(--blue);border-radius:10px;padding:7px 11px;font:inherit;font-weight:800;font-size:.76rem;cursor:pointer}
+.sw{position:relative;width:46px;height:26px;border-radius:99px;background:#cbd5e1;border:none;cursor:pointer;padding:0;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:#16a34a}.sw.on::after{right:23px}
+#sigM{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;padding:14px}
+#sigM .box{background:#fff;border-radius:20px;padding:16px;width:min(560px,100%)}
+#sigM h3{margin:0 0 4px;font-size:1rem;font-weight:900}#sigM p{margin:0 0 10px;font-size:.8rem;color:var(--slate);font-weight:600}
+#sigM canvas{width:100%;height:220px;border:2px dashed #94a3b8;border-radius:14px;background:#fff;touch-action:none;display:block}
+#sigM .r{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+@media print{.sigc{display:none!important}}
 </style>
 </head>
 <body>
@@ -100,6 +117,53 @@ function getStudentPhone(id){return new Promise(res=>{try{const r=indexedDB.open
 const loadImg=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
 const F="Cairo,'Segoe UI',Tahoma,sans-serif";
 
+
+/* ---------- التوقيع (اختياري): يُرسم على الشاشة ويُحفظ على الجهاز ---------- */
+const SIG={
+  get(){try{return localStorage.getItem("kanashi_sig")||""}catch(e){return""}},
+  on(){try{return localStorage.getItem("kanashi_sig_on")==="1"&&!!this.get()}catch(e){return false}},
+  setOn(v){try{localStorage.setItem("kanashi_sig_on",v?"1":"0")}catch(e){}},
+  save(u){try{localStorage.setItem("kanashi_sig",u);return true}catch(e){return false}},
+  del(){try{localStorage.removeItem("kanashi_sig");localStorage.setItem("kanashi_sig_on","0")}catch(e){}}
+};
+function sigCardHtml(){const has=!!SIG.get(),on=SIG.on();
+  return `<div class="sigc" id="sigc"><div class="pv">${has?'<img alt="" src="'+SIG.get()+'">':"لا يوجد توقيع"}</div>
+   <div class="tx">إظهار توقيعي على الإيصالات<small>${has?(on?"سيظهر على الإيصالات الجديدة والمصدَّرة":"متوقف. الإيصال يبقى بخط توقيع فارغ"):"اختياري: ارسم توقيعك بإصبعك أولًا"}</small></div>
+   <div class="ac">${has?'<button class="sw'+(on?" on":"")+'" id="sigSw" type="button" aria-label="تفعيل التوقيع"></button>':""}<button class="l" id="sigDraw" type="button">${has?"تغيير":"رسم التوقيع"}</button>${has?'<button class="l" id="sigDel" type="button" style="background:#fee2e2;color:var(--red)">حذف</button>':""}</div></div>`;}
+function wireSig(after){
+  const sw=document.getElementById("sigSw"),dr=document.getElementById("sigDraw"),dl=document.getElementById("sigDel");
+  if(sw)sw.onclick=()=>{SIG.setOn(!SIG.on());refreshSig(after);};
+  if(dr)dr.onclick=()=>openSig(after);
+  if(dl)dl.onclick=()=>{if(confirm("حذف التوقيع المحفوظ؟")){SIG.del();refreshSig(after);}};
+}
+function refreshSig(after){const c=document.getElementById("sigc");if(c){c.outerHTML=sigCardHtml();wireSig(after);}if(after)after();}
+function openSig(after){
+  let m=document.getElementById("sigM");
+  if(!m){m=document.createElement("div");m.id="sigM";m.setAttribute("data-noi18n","1");
+    m.innerHTML='<div class="box"><h3>ارسم توقيعك</h3><p>استعمل إصبعك أو القلم داخل الإطار. يُحفظ على جهازك فقط.</p><canvas id="sigCv"></canvas><div class="r"><button class="btn sec" id="sgClr" type="button">مسح</button><button class="btn sec" id="sgCan" type="button">إلغاء</button><button class="btn" id="sgOk" type="button">حفظ</button></div></div>';
+    document.body.appendChild(m);}
+  m.style.display="flex";
+  const cv=document.getElementById("sigCv"),r=cv.getBoundingClientRect(),dpr=2;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  const x=cv.getContext("2d");x.lineCap="round";x.lineJoin="round";x.strokeStyle="#0f172a";x.lineWidth=5*dpr/1.6;
+  let down=false,px=0,py=0,ink=false;
+  const pos=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height];};
+  cv.onpointerdown=e=>{e.preventDefault();down=true;[px,py]=pos(e);x.beginPath();x.arc(px,py,x.lineWidth/2,0,6.3);x.fillStyle="#0f172a";x.fill();ink=true;try{cv.setPointerCapture(e.pointerId)}catch(z){}};
+  cv.onpointermove=e=>{if(!down)return;e.preventDefault();const[nx,ny]=pos(e);x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();px=nx;py=ny;};
+  cv.onpointerup=cv.onpointercancel=()=>{down=false;};
+  document.getElementById("sgClr").onclick=()=>{x.clearRect(0,0,cv.width,cv.height);ink=false;};
+  document.getElementById("sgCan").onclick=()=>{m.style.display="none";};
+  document.getElementById("sgOk").onclick=()=>{
+    if(!ink){alert("ارسم توقيعك أولًا.");return;}
+    const d=x.getImageData(0,0,cv.width,cv.height).data;let x0=cv.width,y0=cv.height,x1=0,y1=0;
+    for(let yy=0;yy<cv.height;yy++)for(let xx=0;xx<cv.width;xx++){if(d[(yy*cv.width+xx)*4+3]>20){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;}}
+    if(x1<=x0||y1<=y0){alert("ارسم توقيعك أولًا.");return;}
+    const pad=8,w=x1-x0+1+pad*2,h=y1-y0+1+pad*2,k=Math.min(1,520/w,200/h),o=document.createElement("canvas");o.width=Math.max(1,Math.round(w*k));o.height=Math.max(1,Math.round(h*k));
+    o.getContext("2d").drawImage(cv,x0-pad,y0-pad,w,h,0,0,o.width,o.height);
+    if(!SIG.save(o.toDataURL("image/png"))){alert("تعذّر حفظ التوقيع على هذا المتصفح.");return;}
+    SIG.setOn(true);m.style.display="none";refreshSig(after);
+  };
+}
+
 async function drawReceipt(rec,canvas){
   const c=cfg(),W=900,H=1340,x=canvas.getContext("2d");canvas.width=W;canvas.height=H;
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
@@ -129,6 +193,7 @@ async function drawReceipt(rec,canvas){
   // توقيع
   x.strokeStyle="#cbd5e1";x.lineWidth=2;x.beginPath();x.moveTo(W-330,H-150);x.lineTo(W-70,H-150);x.stroke();
   x.textAlign="center";x.fillStyle="#64748b";x.font="600 28px "+F;x.fillText("توقيع الأستاذ",W-200,H-112);
+  if(SIG.on()){const si=await loadImg(SIG.get());if(si){const bw=250,bh=120,k=Math.min(bw/si.width,bh/si.height),dw=si.width*k,dh=si.height*k;x.drawImage(si,W-200-dw/2,H-156-dh,dw,dh);}}
   // رمز QR للتحقق من أصالة الإيصال (يُمسح من «مسح الحضور» في كناشي)
   try{
     const qs=230,qx=70,qy=H-310;
@@ -168,11 +233,13 @@ function showList(){
   const groups=[...new Set(all.map(r=>r.group||"").filter(Boolean))];
   v.innerHTML=`<div class="hero"><small>إجمالي ما يظهر الآن</small><div class="big" id="hTotal">0 دج</div>
       <div class="mini"><div>عدد الإيصالات<b id="hCount">0</b></div><div>دفعات الدورات<b id="hCycle">0 دج</b></div><div>تسوية الديون<b id="hDebt">0 دج</b></div></div></div>
+    ${sigCardHtml()}
     <input class="search" id="q" placeholder="بحث باسم التلميذ أو الفوج أو رقم الإيصال">
     <div class="chips" id="kinds"><button class="chip on" data-k="all">الكل</button><button class="chip" data-k="cycle">دفعات الدورات</button><button class="chip" data-k="debt">تسوية الديون</button></div>
     <div class="sel-row"><select id="mSel"><option value="all">كل الأشهر</option>${months.map(k=>`<option value="${k}">${monthLabel(k)}</option>`).join("")}</select>
       <select id="gSel"><option value="all">كل الأفواج</option>${groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("")}</select></div>
     <div id="lst"></div>`;
+  wireSig();
   document.getElementById("q").oninput=e=>{F2.q=e.target.value.trim();draw();};
   document.getElementById("mSel").onchange=e=>{F2.month=e.target.value;draw();};
   document.getElementById("gSel").onchange=e=>{F2.group=e.target.value;draw();};
@@ -255,13 +322,13 @@ async function showOne(no){
   if(!rec){v.innerHTML='<div class="empty"><i class="fas fa-receipt"></i>الإيصال غير موجود.</div>';document.getElementById("backBtn").href="receipt.html";return;}
   document.getElementById("ttl").textContent="إيصال رقم "+rec.no;document.getElementById("backBtn").href="receipt.html";
   const l=KReceipts.list(),i=l.findIndex(x=>x.no===rec.no),prev=l[i-1],next=l[i+1];
-  v.innerHTML=`<div class="paper"><canvas id="cv"></canvas></div>
+  v.innerHTML=`${sigCardHtml()}<div class="paper"><canvas id="cv"></canvas></div>
    <div class="btns"><button class="btn" id="dl" type="button"><i class="fas fa-image"></i> تحميل كصورة</button><button class="btn sec" id="sh" type="button"><i class="fas fa-share-nodes"></i> مشاركة</button>
    <button class="btn sec" id="pd" type="button"><i class="fas fa-file-pdf"></i> تحميل PDF</button><button class="btn sec" onclick="window.print()" type="button"><i class="fas fa-print"></i> طباعة</button></div>
    <a class="btn wa" id="wa" href="#" style="display:none;margin-bottom:10px"><i class="fab fa-whatsapp"></i> إرسال عبر واتساب</a>
    <div class="nav">${next?`<a class="btn sec" href="receipt.html?no=${next.no}"><i class="fas fa-chevron-right"></i> الأقدم #${next.no}</a>`:"<span></span>"}${prev?`<a class="btn sec" href="receipt.html?no=${prev.no}">الأحدث #${prev.no} <i class="fas fa-chevron-left"></i></a>`:"<span></span>"}</div>
    <div class="btns" style="margin-top:14px"><button class="btn red" id="rm" type="button" style="grid-column:span 2"><i class="fas fa-trash"></i> حذف هذا الإيصال</button></div>`;
-  const cv=document.getElementById("cv");await drawReceipt(rec,cv);
+  const cv=document.getElementById("cv");await drawReceipt(rec,cv);wireSig(()=>drawReceipt(rec,cv));
   const blob=()=>new Promise(r=>cv.toBlob(r,"image/png"));
   document.getElementById("dl").onclick=async()=>{KPdf.saveBlob(await blob(),"إيصال_"+rec.no+".png");};
   document.getElementById("sh").onclick=async()=>{const r=await KPdf.shareOrSave(await blob(),"receipt-"+rec.no+".png","إيصال دفع");
