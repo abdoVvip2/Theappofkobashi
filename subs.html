@@ -224,6 +224,9 @@
 
 <script>
     // ── قسر الأرقام لاتينية ──
+    // حصة الدين لكل جلسة: توزيع دقيق بحيث يساوي مجموع الحصص سعر الدورة تمامًا (بدون فرق بسبب التقريب)
+    function shareOf(price, n, i) { price = Number(price) || 0; n = Number(n) || 1; return Math.round(price * (i + 1) / n) - Math.round(price * i / n); }
+
     function lat(val) {
         return String(val).replace(/[٠١٢٣٤٥٦٧٨٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
     }
@@ -410,11 +413,9 @@
         s.attendance[idx] = status;
         s.dates[idx] = todayDate();
 
-        if (s.paymentMode === "debt" && status === 'absent') {
-            // غياب عادي مع دين → يضاف الدين
-            s.debt = (Number(s.debt)||0) + Math.round(Number(g.price) / maxSessions);
-        } else if (s.paymentMode === "debt" && status === 'present') {
-            s.debt = (Number(s.debt)||0) + Math.round(Number(g.price) / maxSessions);
+        if (s.paymentMode === "debt" && (status === 'absent' || status === 'present')) {
+            // غياب عادي أو حضور مع دين → يضاف دين هذه الحصة
+            s.debt = (Number(s.debt)||0) + shareOf(g.price, maxSessions, idx);
         }
 
         await putItem(STORE_STUDENTS, s);
@@ -477,7 +478,7 @@
         if (!s.registeredAt)   s.registeredAt   = Date.now();
 
         if (!isCash) {
-            s.debt = (Number(s.debt)||0) + Math.round(Number(g.price) / maxSessions);
+            s.debt = (Number(s.debt)||0) + shareOf(g.price, maxSessions, 0);
         }
 
         await putItem(STORE_STUDENTS, s);
@@ -538,7 +539,7 @@
         if (firstStatus) {
             s.attendance[0] = firstStatus;
             s.dates[0] = todayDate();
-            if (!isCash && firstStatus !== 'absent-free') s.debt = (Number(s.debt)||0) + Math.round(Number(g.price) / maxSessions);
+            if (!isCash && firstStatus !== 'absent-free') s.debt = (Number(s.debt)||0) + shareOf(g.price, maxSessions, 0);
         }
 
         await putItem(STORE_STUDENTS, s);
@@ -560,7 +561,7 @@
                 const wasAbsentFree = s.attendance[i] === 'absent-free';
                 // لا نطرح دين إن كان غياب مجاني
                 if (!wasAbsentFree && s.paymentMode === "debt") {
-                    s.debt = Math.max(0, (Number(s.debt)||0) - Math.round(Number(g.price) / maxSessions));
+                    s.debt = Math.max(0, (Number(s.debt)||0) - shareOf(g.price, maxSessions, i));
                 }
                 s.attendance[i] = "";
                 if (s.dates && s.dates.length > i) s.dates[i] = "";

@@ -1,5 +1,5 @@
 /* Service Worker — يتيح عمل كناشي دون إنترنت */
-const CACHE = 'kanashi-v24';
+const CACHE = 'kanashi-v25';
 const LOCAL = ['./', 'index.html', 'home.html', 'students.html', 'groups.html', 'subs.html', 'analytics.html',
   'jd.html', 'pdf.html', 'backup.html', 'cards.html', 'docs.html', 'teachers.html', 'rooms.html', 'director.html', 'parents.html', 'center.js', 'contact.js', 'center.css', 'theme.js', 'guard.js', 'i18n.js', 'i18n-fr.js', 'receipt.html', 'renewals.html', 'receipts.js', 'lock.js', 'lock.html', 'pdfkit.js', 'secretary.html', 'scan.html', 'qr.js', 'license.js', 'pwa.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'www.gstatic.com'];

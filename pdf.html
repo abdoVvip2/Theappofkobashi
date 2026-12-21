@@ -111,6 +111,7 @@
         .status-present   { color: var(--green); font-weight: 800; }
         .status-absent    { color: var(--red);   font-weight: 800; }
         .status-absent-free { color: var(--orange); font-weight: 800; }
+        .att-date { font-size: 0.62rem; color: var(--slate); font-weight: 700; margin-top: 1px; line-height: 1.1; }
         .status-dash      { color: #cbd5e1; font-weight: 700; }
 
         /* دين */
@@ -229,9 +230,10 @@
             const rows = gSt.map(s => {
                 const sessionCells = Array.from({length: maxSess}, (_, i) => {
                     const status = (s.attendance && s.attendance[i]) || "";
-                    if (status === 'present')     return `<td><span class="status-present">ح</span></td>`;
-                    if (status === 'absent')      return `<td><span class="status-absent">غ</span></td>`;
-                    if (status === 'absent-free') return `<td><span class="status-absent-free">غ°</span></td>`;
+                    const dt = (s.dates && s.dates[i]) ? `<div class="att-date">${s.dates[i]}</div>` : "";
+                    if (status === 'present')     return `<td><span class="status-present">ح</span>${dt}</td>`;
+                    if (status === 'absent')      return `<td><span class="status-absent">غ</span>${dt}</td>`;
+                    if (status === 'absent-free') return `<td><span class="status-absent-free">غ°</span>${dt}</td>`;
                     return `<td><span class="status-dash">—</span></td>`;
                 }).join('');
 
@@ -311,7 +313,7 @@
             const { head, rows } = reportRows(g, gSt);
             const th = head.map(h => `<th style="border:1px solid #cbd5e1;background:#eff6ff;padding:7px 4px;font-size:12px;">${h}</th>`).join("");
             const trs = rows.map(r => "<tr>" + r.map((c, k) =>
-                `<td style="border:1px solid #e2e8f0;padding:6px 4px;font-size:12px;text-align:${k===0?'right':'center'};${c==='غائب'?'color:#dc2626;':''}${c==='حاضر'?'color:#16a34a;':''}">${c}</td>`).join("") + "</tr>").join("")
+                `<td style="border:1px solid #e2e8f0;padding:6px 4px;font-size:12px;text-align:${k===0?'right':'center'};${cellColor(c)}">${cellHtml(c)}</td>`).join("") + "</tr>").join("")
                 || `<tr><td colspan="${head.length}" style="padding:10px;color:#94a3b8;text-align:center">لا تلاميذ في هذا الفوج</td></tr>`;
             html += `<div style="margin-bottom:26px;"><div style="font-size:17px;font-weight:900;margin-bottom:8px;border-right:5px solid #2563eb;padding-right:10px;">فوج ${g.name} <span style="font-size:12px;color:#64748b;font-weight:700;">· ${gSt.length} تلميذ</span></div>
                 <table style="width:100%;border-collapse:collapse;"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`;
@@ -350,13 +352,16 @@
         const lines = [[`سجل الحضور والدفع - كل الأفواج`], [`التاريخ: ${new Date().toLocaleDateString('ar-DZ')}`], []];
         window.__reports.forEach(({ g, gSt }) => {
             const { head, rows } = reportRows(g, gSt);
-            lines.push([`فوج ${g.name}`], head, ...rows, []);
+            lines.push([`فوج ${g.name}`], head, ...rows.map(r => r.map(c => String(c).replace(/\n/g, " "))), []);
         });
         saveBlob(new Blob(["﻿" + lines.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }), "كل_الأفواج_" + new Date().toISOString().slice(0, 10) + ".csv");
     }
 
     // ═══ كل التقارير تُولَّد وتُحمَّل محليًا على الجهاز — لا يُرسل أي شيء إلى الخارج ═══
     const STATUS_AR = { 'present': 'حاضر', 'absent': 'غائب', 'absent-free': 'غائب°' };
+
+    const cellColor = c => { c = String(c); return c.startsWith('غائب') ? 'color:#dc2626;' : c.startsWith('حاضر') ? 'color:#16a34a;' : ''; };
+    const cellHtml = c => { c = String(c); const i = c.indexOf('\n'); return i < 0 ? c : c.slice(0, i) + '<br><span style="font-size:10px;font-weight:700;color:#64748b;">' + c.slice(i + 1) + '</span>'; };
 
     function reportRows(group, students) {
         const maxSess = group.sessionsCount || 4;
@@ -365,7 +370,11 @@
         head.push("حالة الدفع");
         const rows = students.map(s => {
             const r = [s.name];
-            for (let i = 0; i < maxSess; i++) r.push(STATUS_AR[s.attendance && s.attendance[i]] || "-");
+            for (let i = 0; i < maxSess; i++) {
+                const st = STATUS_AR[s.attendance && s.attendance[i]];
+                const dt = s.dates && s.dates[i];
+                r.push(st ? (dt ? st + "\n" + dt : st) : "-");
+            }
             r.push(Number(s.debt) > 0 ? "دين: " + s.debt + " دج" : "مدفوع");
             return r;
         });
@@ -387,7 +396,7 @@
         const { g, gSt } = window.__reports[i];
         const { head, rows } = reportRows(g, gSt);
         const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-        const lines = [[`سجل الحضور - فوج ${g.name}`], [`التاريخ: ${new Date().toLocaleDateString('ar-DZ')}`], head, ...rows]
+        const lines = [[`سجل الحضور - فوج ${g.name}`], [`التاريخ: ${new Date().toLocaleDateString('ar-DZ')}`], head, ...rows.map(r => r.map(c => String(c).replace(/\n/g, " ")))]
             .map(r => r.map(q).join(","));
         saveBlob(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }), `${safeFileName(g.name)}.csv`);
     }
@@ -399,7 +408,7 @@
         el.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0f172a;padding:40px;direction:rtl;font-family:'Cairo','Segoe UI',Tahoma,sans-serif;box-sizing:border-box;";
         const th = head.map(h => `<th style="border:1px solid #cbd5e1;background:#eff6ff;padding:8px 4px;font-size:13px;">${h}</th>`).join("");
         const trs = rows.map(r => "<tr>" + r.map((c, k) =>
-            `<td style="border:1px solid #e2e8f0;padding:7px 4px;font-size:13px;text-align:${k===0?'right':'center'};${c==='غائب'?'color:#dc2626;':''}${c==='حاضر'?'color:#16a34a;':''}">${c}</td>`).join("") + "</tr>").join("");
+            `<td style="border:1px solid #e2e8f0;padding:7px 4px;font-size:13px;text-align:${k===0?'right':'center'};${cellColor(c)}">${cellHtml(c)}</td>`).join("") + "</tr>").join("");
         el.innerHTML = `
             <div style="border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:18px;">
                 <div style="font-size:22px;font-weight:900;">سجل الحضور الشهري</div>

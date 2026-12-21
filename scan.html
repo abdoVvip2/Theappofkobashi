@@ -276,10 +276,11 @@ async function choosePay(isCash){
   if(isCash) KReceipts.toast(KReceipts.add({studentId:s.id,name:s.name,group:s.group,amount:Number(g.price||0),kind:"cycle",remainingDebt:0}));
 }
 
+function shareOf(price,n,i){price=Number(price)||0;n=Number(n)||1;return Math.round(price*(i+1)/n)-Math.round(price*i/n);}
 async function applyPresent(s,g,idx){
   const n=normalize(s,g);
   s.attendance[idx]="present"; s.dates[idx]=todayDate();
-  if(s.paymentMode==="debt") s.debt=(Number(s.debt)||0)+Math.round(Number(g.price||0)/n);
+  if(s.paymentMode==="debt") s.debt=(Number(s.debt)||0)+shareOf(g.price,n,idx);
   await putItem("students",s);
   const left=n-(idx+1);
   feedback(true,left===0?"last":"ok");
