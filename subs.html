@@ -173,6 +173,14 @@
         }
         .modal-btn:hover { opacity: 0.9; }
         .modal-btn:last-child { margin-bottom: 0; }
+
+        .nsearch{position:sticky;top:0;z-index:20;background:var(--bg,#f1f5f9);padding:8px 0 10px}
+        .nsearch .box{position:relative}
+        .nsearch input{width:100%;padding:13px 44px 13px 14px;border:2px solid #e2e8f0;border-radius:14px;font:inherit;font-weight:700;font-size:1rem;background:#fff;color:#0f172a;box-sizing:border-box}
+        .nsearch input:focus{outline:none;border-color:#2563eb}
+        .nsearch .ic{position:absolute;right:15px;top:50%;transform:translateY(-50%);color:#94a3b8;pointer-events:none}
+        .nsearch .x{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:10px;background:#f1f5f9;color:#64748b;font-size:1rem;cursor:pointer;display:none}
+        .nsearch .cnt{font-size:.78rem;font-weight:800;color:#64748b;margin:6px 4px 0;min-height:1.1em}
     </style>
 </head>
 <body>
@@ -188,6 +196,7 @@
         </div>
         <div id="ai-tip-container"></div>
     </div>
+    <div class="nsearch"><div class="box"><i class="fas fa-magnifying-glass ic"></i><input type="search" id="nameSearch" placeholder="ابحث باسم التلميذ أو رقم هاتفه" autocomplete="off" enterkeyhint="search"><button class="x" id="nameClear" type="button" aria-label="مسح">×</button></div><div class="cnt" id="searchCnt"></div></div>
     <div id="groups-container"></div>
 </div>
 
@@ -286,9 +295,14 @@
         const students = await getAll(STORE_STUDENTS);
         const container = document.getElementById("groups-container");
 
+        const q = nq(document.getElementById("nameSearch").value), qd = (document.getElementById("nameSearch").value || "").replace(/\D/g, "");
+        let hits = 0;
         container.innerHTML = groups.map(g => {
-            const gSt = students.filter(s => s.group === g.name);
-            const isOpen = openGroupId == g.id;
+            let gSt = students.filter(s => s.group === g.name);
+            if (q) gSt = gSt.filter(s => nq(s.name).includes(q) || (qd.length >= 3 && String(s.phone || "").replace(/\D/g, "").includes(qd)));
+            if (q && !gSt.length) return "";
+            hits += gSt.length;
+            const isOpen = q ? true : openGroupId == g.id;
             const maxSessions = g.sessionsCount || 4;
 
             const cards = gSt.map(s => {
@@ -322,7 +336,7 @@
                 return `
                 <div class="student-card ${isD ? 'has-debt' : ''}">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <span class="student-name">${s.name}${(()=>{const f=att.filter(v=>v!=="").length;return f>=maxSessions?' <small style="color:#dc2626;font-weight:800">· انتهت الدورة</small>':(f===maxSessions-1&&f>0?' <small style="color:#d97706;font-weight:800">· الحصة الأخيرة</small>':'');})()}</span>
+                        <span class="student-name">${s.name}${(()=>{const f=att.filter(v=>v!=="").length;return f>=maxSessions?' <small style="color:#dc2626;font-weight:800">· انتهت الدورة</small>':(f===maxSessions-1&&f>0?' <small style="color:#d97706;font-weight:800">· تبقّت الحصة الأخيرة</small>':'');})()}</span>
                         <span class="debt-badge ${isD ? 'unpaid' : 'paid'}">${isD ? debtStr + ' دج' : 'مدفوع'}</span>
                     </div>
                     <div class="attendance-boxes">${boxesHTML}</div>
@@ -348,7 +362,18 @@
                 <div class="students-list ${isOpen ? 'open' : ''}">${cards}</div>
             </div>`;
         }).join("");
+        const cnt = document.getElementById("searchCnt");
+        document.getElementById("nameClear").style.display = q ? "block" : "none";
+        if (q) { cnt.textContent = hits ? "نتائج البحث: " + lat(hits) : ""; if (!hits) container.innerHTML = "<p style='text-align:center;padding:30px 10px;color:#64748b;font-weight:800'>لا يوجد تلميذ بهذا الاسم</p>"; }
+        else cnt.textContent = "";
     }
+    // تطبيع الأسماء العربية: حذف التشكيل وتوحيد الهمزات والياء والتاء المربوطة
+    function nq(t) { return String(t || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim(); }
+    (function () {
+        let tm = null, el = document.getElementById("nameSearch");
+        el.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(renderUI, 120); });
+        document.getElementById("nameClear").onclick = () => { el.value = ""; renderUI(); el.focus(); };
+    })();
 
     // ── تسجيل حضور/غياب (مع دين إن كان الوضع debt) ──
     async function mark(stId, gId, status) {

@@ -133,14 +133,11 @@ html[data-theme="dark"] .idle,html[data-theme="dark"] .cam .frame,html[data-them
   </section>
 
   <details class="card manual" open>
-    <summary>إدخال يدوي أو قارئ USB</summary>
+    <summary>قارئ باركود USB</summary>
     <div class="manual-in">
-      <label for="codeInput">قارئ باركود USB أو إدخال يدوي للرمز</label>
+      <label for="codeInput">وصّل قارئ باركود USB وامسح البطاقة، أو الصق الرمز هنا</label>
       <input type="text" id="codeInput" inputmode="text" autocomplete="off" placeholder="امسح الرمز هنا ثم اضغط Enter">
-      <label for="manual">أو سجّل يدويًا باسم التلميذ</label>
-      <select id="manual"></select>
-      <button class="btn sec" onclick="manualMark()">تسجيل حضور يدوي</button>
-    </div>
+</div>
   </details>
   <p class="note" id="support"></p>
 </div>
@@ -235,6 +232,17 @@ function normalize(s,g){
 }
 
 /* ───────── المنطق (يطابق صفحة التسجيلات subs.html) ───────── */
+let ROOMS={rooms:[],assign:[],ok:false};
+async function roomOf(groupName){                         // القاعة المسجّلة للفوج (نسخة المراكز فقط)، وإلا فارغ
+  try{
+    if(!window.KCenter) return "";
+    if(!ROOMS.ok){ if((await KLicense.getPlan())==="center"){ROOMS.rooms=await KCenter.all("rooms");ROOMS.assign=await KCenter.all("assign");} ROOMS.ok=true; }
+    const a=ROOMS.assign.find(x=>x.group===groupName), r=a&&ROOMS.rooms.find(x=>x.id===a.roomId);
+    return r?r.name:"";
+  }catch(e){return "";}
+}
+const slotTxt=(i,n)=>`الحصة ${i} من ${n}`+(i===n?" — الأخيرة":(i===n-1&&n>2?" — قبل الأخيرة":""));
+async function whoLine(s){const room=await roomOf(s.group);return `<small>${esc(s.group||"")}${room?" · القاعة: <b>"+esc(room)+"</b>":""}</small>`;}
 async function handleId(id){
   students=await getAll("students"); groups=await getAll("groups");
   const s=students.find(x=>x.id===id);
@@ -246,7 +254,7 @@ async function handleId(id){
   const n=normalize(s,g), today=todayDate();
   if(s.dates.some((d,i)=>d===today&&s.attendance[i]!=="")){
     feedback(true);const i=s.dates.findIndex((d,k)=>d===today&&s.attendance[k]!=="");
-    return show("dup",`<b>${esc(s.name)}</b><small>مسجَّل اليوم مسبقًا (الحصة ${i+1} من ${n}).</small>`);
+    return show("dup",`<b>${esc(s.name)}</b>${await whoLine(s)}<small>مسجَّل اليوم مسبقًا — ${slotTxt(i+1,n)}</small>`);
   }
   const idx=s.attendance.indexOf("");
   if(idx===-1){feedback(false);return show("err",`<b>${esc(s.name)}</b><small>انتهت حصص دورته. جدّد الدورة من <a href="subs.html">صفحة التسجيلات</a> ثم أعد المسح.</small>`);}
@@ -275,7 +283,7 @@ async function applyPresent(s,g,idx){
   await putItem("students",s);
   const left=n-(idx+1);
   feedback(true,left===0?"last":"ok");
-  show("ok",`<b>${esc(s.name)}</b><small>تم تسجيل الحضور — الحصة ${idx+1} من ${n}${s.paymentMode==="debt"&&Number(s.debt)>0?" · الدين: "+s.debt+" دج":""}</small>${left===0?'<small style="color:#9a3412;font-weight:900">هذه آخر حصة في دورته — ذكّره بالتجديد</small>':(left===1?'<small style="color:#9a3412;font-weight:900">تبقّت حصة واحدة قبل نهاية دورته</small>':'')}`);
+  show("ok",`<b>${esc(s.name)}</b>${await whoLine(s)}<small>تم تسجيل الحضور — ${slotTxt(idx+1,n)}${s.paymentMode==="debt"&&Number(s.debt)>0?" · الدين: "+s.debt+" دج":""}</small>${left===0?'<small style="color:#9a3412;font-weight:900">هذه آخر حصة في دورته — ذكّره بالتجديد</small>':(left===1?'<small style="color:#9a3412;font-weight:900">تبقّت حصة واحدة قبل نهاية دورته</small>':'')}`);
   recent.unshift({name:s.name,time:new Date().toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"}),slot:`${idx+1}/${n}`});
   renderList(); refreshManual();
 }
@@ -290,7 +298,7 @@ async function toggleCam(){
   const btn=document.getElementById("camBtn"),cam=document.getElementById("cam");
   if(stream){stopCam();return;}
   if(!("BarcodeDetector" in window)){
-    show("warn","<b>متصفحك لا يدعم قراءة QR بالكاميرا</b><small>استعمل Chrome على أندرويد، أو قارئ باركود USB، أو التسجيل اليدوي أدناه.</small>");return;
+    show("warn","<b>متصفحك لا يدعم قراءة QR بالكاميرا</b><small>استعمل Chrome على أندرويد، أو قارئ باركود USB، أو سجّل الحضور من صفحة التسجيلات.</small>");return;
   }
   try{
     detector=new BarcodeDetector({formats:["qr_code"]});
@@ -338,12 +346,8 @@ document.getElementById("codeInput").addEventListener("keydown",async e=>{
   if(id===null){feedback(false);return show("err","<b>رمز غير صالح</b><small>هذا ليس رمز بطاقة كناشي.</small>");}
   await handleId(id);
 });
-function refreshManual(){
-  const g=document.getElementById("grp").value;
-  const list=students.filter(s=>g==="__all"||s.group===g).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
-  document.getElementById("manual").innerHTML=list.length?list.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join(""):'<option value="">لا يوجد تلاميذ</option>';
-}
-async function manualMark(){const v=document.getElementById("manual").value;if(v)await handleId(Number(v));}
+function refreshManual(){}
+
 
 (async function(){
   try{await openDB();}catch(e){show("err","<b>تعذر فتح قاعدة البيانات</b>");return;}
@@ -357,7 +361,7 @@ async function manualMark(){const v=document.getElementById("manual").value;if(v
   window.addEventListener("pagehide",stopCam);
 })();
 </script>
-<script src="receipts.js"></script>
+<script src="center.js"></script><script src="receipts.js"></script>
 <script src="pwa.js" defer></script>
 </body>
 </html>

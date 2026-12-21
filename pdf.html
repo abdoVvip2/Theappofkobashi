@@ -152,6 +152,16 @@
             text-align: center; padding: 40px;
             color: var(--slate); font-weight: 700;
         }
+
+        .xd-head { margin:26px 4px 12px; font-size:1.02rem; font-weight:900; display:flex; align-items:center; gap:8px; }
+        .xd-head small { font-weight:700; color:var(--slate); font-size:.8rem; }
+        .xd-card { background:#fff; border:1px solid #e2e8f0; border-radius:18px; padding:16px; margin-bottom:12px; }
+        .xd-top { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+        .xd-ic { width:44px; height:44px; border-radius:14px; background:#eff6ff; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:1.15rem; flex-shrink:0; }
+        .xd-top h3 { margin:0; font-size:.98rem; font-weight:900; }
+        .xd-top .cn { margin-inline-start:auto; font-size:.75rem; font-weight:800; background:#f1f5f9; color:#475569; border-radius:99px; padding:4px 10px; white-space:nowrap; }
+        .xd-card p { margin:0 0 12px; color:var(--slate); font-size:.84rem; font-weight:600; line-height:1.7; }
+        .xd-card.empty { opacity:.6; }
     </style>
 </head>
 <body>
@@ -171,6 +181,7 @@
     </div>
 </div>
 
+<script src="receipts.js"></script><script src="pdfkit.js"></script><script src="center.js"></script>
 <script>
     // ── قسر الأرقام لاتينية ──
     function lat(val) {
@@ -192,6 +203,7 @@
         const students = await new Promise(r => tx.objectStore("students").getAll().onsuccess = e => r(e.target.result));
         const groups   = await new Promise(r => tx.objectStore("groups").getAll().onsuccess   = e => r(e.target.result));
 
+        window.__students = students; window.__groups = groups;
         const container = document.getElementById("reports-list");
         container.innerHTML = "";
 
@@ -284,6 +296,7 @@
                 </div>`;
             container.insertBefore(all, container.firstChild);
         }
+        renderExtraDocs(container);
     }
 
     // ═══ ملف شامل لكل الأفواج (محليًا على الجهاز) ═══
@@ -461,6 +474,124 @@
         } finally {
             el.remove(); btn.disabled = false; btn.innerHTML = label;
         }
+    }
+
+
+    // ═══ وثائق إضافية: تُولَّد كلها محليًا من بيانات الجهاز (PDF / Excel / مشاركة) ═══
+    const DAYS_AR = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+    const MONTHS_AR = ["جانفي","فيفري","مارس","أفريل","ماي","جوان","جويلية","أوت","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+    const XD = { rooms: [], assign: [], expenses: [] };
+    const fdate = ts => { const d = new Date(Number(ts)); return isNaN(d) ? "" : d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear(); };
+    const gmax = name => { const g = (window.__groups || []).find(x => x.name === name); return (g && g.sessionsCount) || 4; };
+    const astat = s => { const m = gmax(s.group), a = (s.attendance || []).slice(0, m); return { max: m, pres: a.filter(v => v === "present").length, abs: a.filter(v => v === "absent" || v === "absent-free").length, done: a.filter(v => v).length }; };
+    const money = v => lat(Math.round(Number(v) || 0)) + " دج";
+    const byGroupName = (a, b) => String(a.group || "").localeCompare(String(b.group || ""), "ar") || String(a.name).localeCompare(String(b.name), "ar");
+
+    const XDOCS = [
+      { id: "debts", icon: "hand-holding-dollar", title: "كشف الديون", desc: "قائمة التلاميذ المدينين مرتبة من الأكبر دينًا، مع الهاتف ومجموع الديون.",
+        build() { const L = __students.filter(s => Number(s.debt) > 0).sort((a, b) => b.debt - a.debt);
+          return { head: ["#", "التلميذ", "الفوج", "الهاتف", "الدين"], rows: L.map((s, i) => [i + 1, s.name, s.group || "—", s.phone || "—", money(s.debt)]),
+            sum: [["عدد المدينين", lat(L.length)], ["مجموع الديون", money(L.reduce((a, s) => a + Number(s.debt), 0))]] }; } },
+      { id: "receipts", icon: "receipt", title: "سجل الإيصالات", desc: "كل الإيصالات الصادرة: الرقم والتاريخ والتلميذ والمبلغ والمتبقي من الدين.",
+        build() { let L = []; try { L = KReceipts.list().slice().sort((a, b) => b.ts - a.ts); } catch (e) {}
+          return { head: ["رقم", "التاريخ", "التلميذ", "الفوج", "النوع", "المبلغ", "المتبقي"], rows: L.map(r => [lat(r.no), fdate(r.ts), r.name || "—", r.group || "—", r.kind === "debt" ? "تسوية دين" : "دورة", money(r.amount), Number(r.remainingDebt) > 0 ? money(r.remainingDebt) : "—"]),
+            sum: [["عدد الإيصالات", lat(L.length)], ["مجموع المبالغ", money(L.reduce((a, r) => a + Number(r.amount || 0), 0))]] }; } },
+      { id: "contacts", icon: "address-book", title: "دليل الهواتف", desc: "أسماء التلاميذ وأفواجهم وأرقام هواتفهم للتواصل مع الأولياء.",
+        build() { const L = __students.slice().sort(byGroupName);
+          return { head: ["#", "التلميذ", "الفوج", "الهاتف"], rows: L.map((s, i) => [i + 1, s.name, s.group || "—", s.phone || "—"]),
+            sum: [["عدد التلاميذ", lat(L.length)], ["بلا رقم هاتف", lat(L.filter(s => !String(s.phone || "").trim()).length)]] }; } },
+      { id: "absence", icon: "user-clock", title: "تقرير الغياب ونسبة الحضور", desc: "الحضور والغياب لكل تلميذ في دورته الحالية، مرتبًا من الأكثر غيابًا.",
+        build() { const L = __students.map(s => ({ s, a: astat(s) })).filter(o => o.a.done > 0).sort((x, y) => y.a.abs - x.a.abs || x.s.name.localeCompare(y.s.name, "ar"));
+          return { head: ["#", "التلميذ", "الفوج", "حاضر", "غائب", "نسبة الحضور"], rows: L.map((o, i) => [i + 1, o.s.name, o.s.group || "—", lat(o.a.pres), lat(o.a.abs), lat(Math.round(o.a.pres * 100 / o.a.done)) + "%"]),
+            sum: [["تلاميذ سُجّل حضورهم", lat(L.length)], ["مجموع الغيابات", lat(L.reduce((a, o) => a + o.a.abs, 0))]] }; } },
+      { id: "renewals", icon: "rotate", title: "تجديدات الدورات", desc: "التلاميذ الذين انتهت دورتهم أو تبقّت لهم الحصة الأخيرة، لتذكيرهم بالتجديد.",
+        build() { const L = __students.map(s => ({ s, a: astat(s) })).filter(o => o.a.done > 0 && o.a.done >= o.a.max - 1).sort((x, y) => y.a.done / y.a.max - x.a.done / x.a.max);
+          return { head: ["#", "التلميذ", "الفوج", "الحصص", "الوضع"], rows: L.map((o, i) => [i + 1, o.s.name, o.s.group || "—", lat(o.a.done) + " / " + lat(o.a.max), o.a.done >= o.a.max ? "انتهت الدورة — يحتاج تجديدًا" : "تبقّت الحصة الأخيرة"]),
+            sum: [["انتهت دورتهم", lat(L.filter(o => o.a.done >= o.a.max).length)], ["في حصتهم الأخيرة", lat(L.filter(o => o.a.done < o.a.max).length)]] }; } },
+      { id: "week", icon: "calendar-week", title: "جدول الحصص الأسبوعي", desc: "حصص كل الأفواج مرتبة حسب اليوم والوقت، مع القاعة إن كانت مسجّلة.",
+        build() { const out = [];
+          __groups.forEach(g => { const sc = (g.schedule && g.schedule.length) ? g.schedule : (g.day && g.time ? [{ day: g.day, time: g.time, endTime: g.endTime || "" }] : []);
+            const a = XD.assign.find(x => x.group === g.name), room = a && XD.rooms.find(r => r.id === a.roomId);
+            sc.forEach(x => { if (x.time) out.push({ d: DAYS_AR.indexOf(x.day), day: x.day, t: x.time, e: x.endTime || "", g: g.name, n: __students.filter(s => s.group === g.name).length, room: room ? room.name : "" }); }); });
+          out.sort((p, q) => p.d - q.d || p.t.localeCompare(q.t));
+          const withRoom = XD.rooms.length > 0;
+          return { head: ["اليوم", "من", "إلى", "الفوج", "التلاميذ"].concat(withRoom ? ["القاعة"] : []), rows: out.map(o => [o.day, lat(o.t), lat(o.e) || "—", o.g, lat(o.n)].concat(withRoom ? [o.room || "—"] : [])),
+            sum: [["عدد الحصص الأسبوعية", lat(out.length)], ["الأفواج", lat(__groups.length)]] }; } },
+      { id: "finance", icon: "chart-column", title: "الملخص المالي الشهري", desc: "مداخيل ومصاريف وصافي آخر 6 أشهر، مع إجمالي الديون العالقة.",
+        build() { let R = []; try { R = KReceipts.list(); } catch (e) {}
+          const now = new Date(), rows = []; let ti = 0, te = 0;
+          for (let o = 5; o >= 0; o--) { const a = new Date(now.getFullYear(), now.getMonth() - o, 1).getTime(), b = new Date(now.getFullYear(), now.getMonth() - o + 1, 1).getTime();
+            const inc = R.filter(r => r.ts >= a && r.ts < b).reduce((x, r) => x + Number(r.amount || 0), 0), exp = XD.expenses.filter(e => Number(e.id) >= a && Number(e.id) < b).reduce((x, e) => x + Number(e.amount || 0), 0);
+            ti += inc; te += exp; rows.push([MONTHS_AR[new Date(a).getMonth()] + " " + new Date(a).getFullYear(), money(inc), money(exp), money(inc - exp)]); }
+          rows.push(["المجموع", money(ti), money(te), money(ti - te)]);
+          return { head: ["الشهر", "المداخيل", "المصاريف", "الصافي"], rows, always: true,
+            sum: [["ديون عالقة", money(__students.reduce((a, s) => a + Number(s.debt || 0), 0))], ["صافي 6 أشهر", money(ti - te)]] }; } },
+      { id: "groups", icon: "layer-group", title: "ملخص الأفواج", desc: "لكل فوج: عدد التلاميذ والسعر والمدفوع والديون ونسبة التحصيل.",
+        build() { const L = __groups.map(g => { const S = __students.filter(s => s.group === g.name), paid = S.reduce((a, s) => a + Number(s.paid || 0), 0), debt = S.reduce((a, s) => a + Number(s.debt || 0), 0); return { g, n: S.length, paid, debt }; });
+          return { head: ["الفوج", "التلاميذ", "السعر", "المدفوع", "الديون", "التحصيل"], rows: L.map(o => [o.g.name, lat(o.n), money(o.g.price), money(o.paid), money(o.debt), o.paid + o.debt > 0 ? lat(Math.round(o.paid * 100 / (o.paid + o.debt))) + "%" : "—"]),
+            sum: [["الأفواج", lat(L.length)], ["مجموع المدفوع", money(L.reduce((a, o) => a + o.paid, 0))]] }; } },
+      { id: "students", icon: "users", title: "قائمة التلاميذ الكاملة", desc: "كل التلاميذ مع الفوج والهاتف والحصص المنجزة وحالة الدفع.",
+        build() { const L = __students.slice().sort(byGroupName);
+          return { head: ["#", "التلميذ", "الفوج", "الهاتف", "الحصص", "الدفع"], rows: L.map((s, i) => { const a = astat(s); return [i + 1, s.name, s.group || "—", s.phone || "—", lat(a.done) + " / " + lat(a.max), Number(s.debt) > 0 ? "دين " + money(s.debt) : "مدفوع"]; }),
+            sum: [["عدد التلاميذ", lat(L.length)], ["الأفواج", lat(__groups.length)]] }; } }
+    ];
+
+    async function loadXdExtras() {
+      try { const db = await openDB(); if (db.objectStoreNames.contains("expenses"))
+        XD.expenses = await new Promise(r => { const q = db.transaction("expenses").objectStore("expenses").getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); } catch (e) {}
+      try { if (window.KCenter && (await KLicense.getPlan()) === "center") { XD.rooms = await KCenter.all("rooms"); XD.assign = await KCenter.all("assign"); } } catch (e) {}
+    }
+
+    async function renderExtraDocs(container) {
+      await loadXdExtras();
+      const box = document.createElement("div");
+      box.innerHTML = `<div class="xd-head"><i class="fas fa-folder-plus" style="color:var(--blue)"></i> وثائق إضافية <small>تُحمَّل أو تُشارك مباشرة من جهازك</small></div>`;
+      XDOCS.forEach(d => {
+        let b = null; try { b = d.build(); } catch (e) { b = null; }
+        const has = !!(b && b.rows.length);
+        const card = document.createElement("div"); card.className = "xd-card" + (has ? "" : " empty");
+        card.innerHTML = `<div class="xd-top"><div class="xd-ic"><i class="fas fa-${d.icon}"></i></div><h3>${d.title}</h3><span class="cn">${has ? (b.always ? "6 أشهر" : lat(b.rows.length) + " سطر") : "لا بيانات"}</span></div>
+          <p>${d.desc}</p>
+          <div class="export-row"><button class="btn-export" ${has ? "" : "disabled"} data-d="${d.id}" data-a="pdf"><i class="fas fa-file-pdf"></i> PDF</button>
+          <button class="btn-export btn-csv" ${has ? "" : "disabled"} data-d="${d.id}" data-a="csv"><i class="fas fa-file-excel"></i> Excel</button>
+          <button class="btn-export" style="background:#0f766e" ${has ? "" : "disabled"} data-d="${d.id}" data-a="share"><i class="fas fa-share-nodes"></i> مشاركة</button></div>`;
+        box.appendChild(card);
+      });
+      box.addEventListener("click", e => { const b = e.target.closest("button[data-d]"); if (b && !b.disabled) xdRun(b); });
+      container.appendChild(box);
+    }
+
+    function xdElement(d, b) {
+      const el = document.createElement("div");
+      el.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0f172a;padding:40px;direction:rtl;font-family:'Cairo','Segoe UI',Tahoma,sans-serif;box-sizing:border-box;";
+      const th = b.head.map(h => `<th style="border:1px solid #cbd5e1;background:#eff6ff;padding:8px 5px;font-size:13px;">${h}</th>`).join("");
+      const lastBold = b.always;
+      const trs = b.rows.map((r, ri) => `<tr${lastBold && ri === b.rows.length - 1 ? ' style="font-weight:900;background:#f8fafc"' : ""}>` + r.map((c, k) => `<td style="border:1px solid #e2e8f0;padding:7px 5px;font-size:13px;text-align:${(b.head[k] === "التلميذ" || b.head[k] === "الفوج" || b.head[k] === "الشهر") ? "right" : "center"};">${esc2(c)}</td>`).join("") + "</tr>").join("");
+      const chips = (b.sum || []).map(x => `<span style="display:inline-block;background:#f1f5f9;border-radius:99px;padding:5px 14px;margin:0 0 0 8px;font-size:13px;font-weight:800;">${x[0]}: <b>${x[1]}</b></span>`).join("");
+      el.innerHTML = `<div style="border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:16px;"><div style="font-size:22px;font-weight:900;">${d.title}</div><div style="font-size:14px;color:#475569;margin-top:4px;">${new Date().toLocaleDateString('ar-DZ')}</div></div>
+        <div style="margin-bottom:14px;">${chips}</div><table style="width:100%;border-collapse:collapse;"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table>
+        <div style="margin-top:18px;font-size:11px;color:#94a3b8;text-align:left;">كناشي Pro</div>`;
+      document.body.appendChild(el); return el;
+    }
+    const esc2 = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    async function xdRun(btn) {
+      const d = XDOCS.find(x => x.id === btn.dataset.d), act = btn.dataset.a, b = d.build(), stamp = new Date().toISOString().slice(0, 10), base = safeFileName(d.title) + "_" + stamp;
+      if (act === "csv") {
+        const rows = [[d.title], ["التاريخ: " + new Date().toLocaleDateString('ar-DZ')], [], b.head, ...b.rows, []];
+        (b.sum || []).forEach(x => rows.push([x[0], x[1]]));
+        saveBlob(KPdf.csvBlob(rows), base + ".csv"); return;
+      }
+      const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
+      const el = xdElement(d, b);
+      try {
+        if (typeof html2canvas === "undefined") throw new Error("no-lib");
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        const canvas = await html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+        const blob = buildPdf(canvasToPages(canvas));
+        if (act === "share") await KPdf.shareOrSave(blob, base + ".pdf", d.title); else saveBlob(blob, base + ".pdf");
+      } catch (e) { alert("تعذر إنشاء ملف PDF (تحتاج مكتبة التصوير اتصالًا بالإنترنت في أول استعمال). جرّب تحميل Excel بدلًا منه."); }
+      finally { el.remove(); btn.disabled = false; btn.innerHTML = label; }
     }
 
     window.onload = loadReports;
