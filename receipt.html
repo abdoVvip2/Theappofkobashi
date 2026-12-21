@@ -168,28 +168,37 @@ async function drawReceipt(rec,canvas){
   const c=cfg(),W=900,H=1340,x=canvas.getContext("2d");canvas.width=W;canvas.height=H;
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
   const logo=await loadImg(c.logo);
+  const D=rec.kind==="debt";                                   // وصل تسوية دين: مظهر مختلف عن وصل الاشتراك
+  const T=D?{acc:"#f59e0b",title:"إيصال تسوية دين",tc:"#b45309",bg:"#fffbeb",st:"#fcd34d",tx:"#92400e",lab:"المبلغ المسدَّد من الدين"}
+           :{acc:c.acc,title:"إيصال دفع",tc:"#0f172a",bg:"#f0fdf4",st:"#86efac",tx:"#166534",lab:"المبلغ المدفوع"};
   x.fillStyle="#fff";x.fillRect(0,0,W,H);
   const g=x.createLinearGradient(W,0,0,0);g.addColorStop(0,c.c1);g.addColorStop(1,c.c2);x.fillStyle=g;x.fillRect(0,0,W,170);
-  x.fillStyle=c.acc;x.fillRect(0,170,W,10);
+  x.fillStyle=T.acc;x.fillRect(0,170,W,D?14:10);
   x.direction="rtl";x.textBaseline="middle";
   let rx=W-50;
   if(logo){const hh=100,ww=Math.min(190,logo.width*hh/logo.height),h2=ww*logo.height/logo.width;x.drawImage(logo,rx-ww,(170-h2)/2,ww,h2);rx-=ww+24;}
   x.fillStyle="#fff";x.textAlign="right";x.font="900 52px "+F;x.fillText(c.school||"كناشي",rx,70,rx-60);
   x.font="600 30px "+F;x.globalAlpha=.9;x.fillText([c.teacher,c.owner].filter(Boolean).join(" — "),rx,122,rx-60);x.globalAlpha=1;
-  x.fillStyle="#0f172a";x.textAlign="center";x.font="900 64px "+F;x.fillText("إيصال دفع",W/2,262);
+  x.fillStyle=T.tc;x.textAlign="center";x.font="900 64px "+F;x.fillText(T.title,W/2,262);
   x.fillStyle="#64748b";x.font="700 30px "+F;x.fillText("رقم "+rec.no+"  ·  "+dateStr(rec.ts)+"  ·  "+timeStr(rec.ts),W/2,322);
   x.strokeStyle="#e2e8f0";x.lineWidth=3;x.beginPath();x.moveTo(60,366);x.lineTo(W-60,366);x.stroke();
-  const rows=[["التلميذ",rec.name],["الفوج",rec.group||"—"],["البيان",rec.kind==="debt"?"تسوية دين":"دفعة دورة (دفع مسبق)"]];
-  let y=430;
-  rows.forEach(([k,v])=>{x.textAlign="right";x.fillStyle="#64748b";x.font="700 34px "+F;x.fillText(k,W-70,y);x.fillStyle="#0f172a";x.font="900 40px "+F;x.textAlign="left";x.fillText(v,70,y,520);y+=92;});
+  const rows=[["التلميذ",rec.name],["الفوج",rec.group||"—"],["البيان",D?"تسوية دين سابق":"دفعة دورة (دفع مسبق)"]];
+  let y=430;const step=D?84:92;
+  rows.forEach(([k,v])=>{x.textAlign="right";x.fillStyle="#64748b";x.font="700 34px "+F;x.fillText(k,W-70,y);x.fillStyle="#0f172a";x.font="900 40px "+F;x.textAlign="left";x.fillText(v,70,y,520);y+=step;});
   // المبلغ
-  x.fillStyle="#f0fdf4";x.strokeStyle="#86efac";x.lineWidth=4;
-  const bx=60,by=y+10,bw=W-120,bh=200,r=28;x.beginPath();x.moveTo(bx+r,by);x.arcTo(bx+bw,by,bx+bw,by+bh,r);x.arcTo(bx+bw,by+bh,bx,by+bh,r);x.arcTo(bx,by+bh,bx,by,r);x.arcTo(bx,by,bx+bw,by,r);x.closePath();x.fill();x.stroke();
-  x.fillStyle="#166534";x.textAlign="center";x.font="700 34px "+F;x.fillText("المبلغ المدفوع",W/2,by+52);
-  x.font="900 100px "+F;x.fillText(fmt(rec.amount)+" دج",W/2,by+135);
-  y=by+bh+70;
-  x.textAlign="right";x.fillStyle="#64748b";x.font="700 32px "+F;x.fillText("الدين المتبقي بعد هذه الدفعة",W-70,y);
+  x.fillStyle=T.bg;x.strokeStyle=T.st;x.lineWidth=4;if(D)x.setLineDash([18,10]);
+  const bx=60,by=y+10,bw=W-120,bh=D?170:200,r=28;x.beginPath();x.moveTo(bx+r,by);x.arcTo(bx+bw,by,bx+bw,by+bh,r);x.arcTo(bx+bw,by+bh,bx,by+bh,r);x.arcTo(bx,by+bh,bx,by,r);x.arcTo(bx,by,bx+bw,by,r);x.closePath();x.fill();x.stroke();x.setLineDash([]);
+  x.fillStyle=T.tx;x.textAlign="center";x.font="700 34px "+F;x.fillText(T.lab,W/2,by+(D?44:52));
+  x.font=(D?"900 90px ":"900 100px ")+F;x.fillText(fmt(rec.amount)+" دج",W/2,by+(D?118:135));
+  y=by+bh+(D?52:70);
+  if(D){   // الدين قبل التسوية
+    x.textAlign="right";x.fillStyle="#64748b";x.font="700 32px "+F;x.fillText("الدين قبل هذه التسوية",W-70,y);
+    x.textAlign="left";x.fillStyle="#0f172a";x.font="900 40px "+F;x.fillText(fmt(Number(rec.amount)+Number(rec.remainingDebt||0))+" دج",70,y);
+    y+=62;
+  }
+  x.textAlign="right";x.fillStyle="#64748b";x.font="700 32px "+F;x.fillText(D?"الدين المتبقي بعد التسوية":"الدين المتبقي بعد هذه الدفعة",W-70,y);
   x.textAlign="left";x.fillStyle=Number(rec.remainingDebt)>0?"#dc2626":"#16a34a";x.font="900 40px "+F;x.fillText(Number(rec.remainingDebt)>0?fmt(rec.remainingDebt)+" دج":"لا يوجد",70,y);
+  if(D){x.save();x.strokeStyle="#f59e0b";x.lineWidth=5;x.setLineDash([24,14]);x.strokeRect(26,206,W-52,H-206-14);x.restore();}   // إطار متقطع يميّز وصل التسوية
   // توقيع
   x.strokeStyle="#cbd5e1";x.lineWidth=2;x.beginPath();x.moveTo(W-330,H-150);x.lineTo(W-70,H-150);x.stroke();
   x.textAlign="center";x.fillStyle="#64748b";x.font="600 28px "+F;x.fillText("توقيع الأستاذ",W-200,H-112);
