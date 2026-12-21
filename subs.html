@@ -175,7 +175,7 @@
         .modal-btn:last-child { margin-bottom: 0; }
 
         .nsearch{position:sticky;top:0;z-index:20;background:var(--bg,#f1f5f9);padding:8px 0 10px}
-        .nsearch .box{position:relative}
+        .nsearch .nbox{position:relative;display:block;width:100%;height:auto;min-width:0;background:transparent;border:0}
         .nsearch input{width:100%;padding:13px 44px 13px 14px;border:2px solid #e2e8f0;border-radius:14px;font:inherit;font-weight:700;font-size:1rem;background:#fff;color:#0f172a;box-sizing:border-box}
         .nsearch input:focus{outline:none;border-color:#2563eb}
         .nsearch .ic{position:absolute;right:15px;top:50%;transform:translateY(-50%);color:#94a3b8;pointer-events:none}
@@ -196,7 +196,7 @@
         </div>
         <div id="ai-tip-container"></div>
     </div>
-    <div class="nsearch"><div class="box"><i class="fas fa-magnifying-glass ic"></i><input type="search" id="nameSearch" placeholder="ابحث باسم التلميذ أو رقم هاتفه" autocomplete="off" enterkeyhint="search"><button class="x" id="nameClear" type="button" aria-label="مسح">×</button></div><div class="cnt" id="searchCnt"></div></div>
+    <div class="nsearch"><div class="nbox"><i class="fas fa-magnifying-glass ic"></i><input type="search" id="nameSearch" placeholder="ابحث باسم التلميذ أو رقم هاتفه" autocomplete="off" enterkeyhint="search"><button class="x" id="nameClear" type="button" aria-label="مسح">×</button></div><div class="cnt" id="searchCnt"></div></div>
     <div id="groups-container"></div>
 </div>
 
