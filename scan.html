@@ -243,14 +243,45 @@ async function roomOf(groupName){                         // القاعة الم
 }
 const slotTxt=(i,n)=>`الحصة ${i} من ${n}`+(i===n?" — الأخيرة":(i===n-1&&n>2?" — قبل الأخيرة":""));
 async function whoLine(s){const room=await roomOf(s.group);return `<small>${esc(s.group||"")}${room?" · القاعة: <b>"+esc(room)+"</b>":""}</small>`;}
+/* تلميذ في أكثر من فوج (نسخة المراكز): يُختار فوج الحصة الجارية حسب جدول الأفواج، وإلا يُسأل المستعمل */
+const pkey=x=>x.personId||x.id;
+const DAY_NAMES=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const mins=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||"");return m?+m[1]*60+ +m[2]:null;};
+function slotNow(g){                       // حصة هذا الفوج الجارية الآن (من ساعة قبل بدايتها إلى نصف ساعة بعد نهايتها)
+  const now=new Date(),m=now.getHours()*60+now.getMinutes(),day=DAY_NAMES[now.getDay()];
+  return ((g&&g.schedule)||[]).some(x=>{const a=mins(x.time);if(x.day!==day||a===null)return false;const b=mins(x.endTime);return m>=a-60&&m<=(b===null?a+90:b)+30;});
+}
+const otherBtns=list=>list.length?`<div style="margin-top:10px"><small>مسجل أيضًا في:</small>${list.map(x=>`<button type="button" class="btn sec" style="margin-top:6px" onclick="pickEnroll(${x.id})">تسجيل الحضور في «${esc(x.group)}»</button>`).join("")}</div>`:"";
 async function handleId(id){
   students=await getAll("students"); groups=await getAll("groups");
-  const s=students.find(x=>x.id===id);
-  if(!s){feedback(false);return show("err","<b>بطاقة غير معروفة</b><small>هذا الرمز لا يطابق أي تلميذ في هذا الجهاز.</small>");}
+  const hit=students.find(x=>x.id===id)||students.find(x=>pkey(x)===id);
+  if(!hit){feedback(false);return show("err","<b>بطاقة غير معروفة</b><small>هذا الرمز لا يطابق أي تلميذ في هذا الجهاز.</small>");}
+  const all=students.filter(x=>pkey(x)===pkey(hit));
+  const enr=all.filter(x=>groups.some(g=>g.name===x.group));
+  if(enr.length<2) return processRec(enr[0]||hit);
+  const sel=document.getElementById("grp").value;
+  let pick=null;
+  if(sel!=="__all") pick=enr.find(x=>x.group===sel)||hit;
+  else{const live=enr.filter(x=>slotNow(groups.find(g=>g.name===x.group)));if(live.length===1)pick=live[0];}
+  if(pick){await processRec(pick);if(!pendingPay&&sel==="__all")resEl.insertAdjacentHTML("beforeend",otherBtns(enr.filter(x=>x.id!==pick.id)));return;}
+  feedback(true);
+  const lines=[];
+  for(const x of enr){
+    const g=groups.find(y=>y.name===x.group),n=g.sessionsCount||4,done=(x.attendance||[]).filter(v=>v).length,room=await roomOf(x.group);
+    lines.push(`<button type="button" class="btn" style="margin-top:8px" onclick="pickEnroll(${x.id})">${esc(x.group)}<br><small>${done>=n?"انتهت دورته":slotTxt(done+1,n)}${room?" · "+esc(room):""}</small></button>`);
+  }
+  show("warn",`<b>${esc(hit.name)}</b><small>مسجل في ${enr.length} أفواج. اختر فوج هذه الحصة:</small>${lines.join("")}`);
+}
+async function pickEnroll(id){
+  students=await getAll("students"); groups=await getAll("groups");
+  const x=students.find(y=>y.id===id); if(!x) return;
+  unlockAudio(); await processRec(x,true);
+}
+async function processRec(s,chosen){
   const g=groups.find(x=>x.name===s.group);
   if(!g){feedback(false);return show("err",`<b>${esc(s.name)}</b><small>التلميذ غير مرتبط بفوج. اربطه من صفحة الأفواج أولًا.</small>`);}
   const sel=document.getElementById("grp").value;
-  if(sel!=="__all"&&s.group!==sel){feedback(false);return show("warn",`<b>${esc(s.name)}</b><small>هذا التلميذ في فوج «${esc(s.group)}» وليس «${esc(sel)}». لم يُسجَّل حضوره.</small>`);}
+  if(!chosen&&sel!=="__all"&&s.group!==sel){feedback(false);return show("warn",`<b>${esc(s.name)}</b><small>هذا التلميذ في فوج «${esc(s.group)}» وليس «${esc(sel)}». لم يُسجَّل حضوره.</small>`);}
   const n=normalize(s,g), today=todayDate();
   if(s.dates.some((d,i)=>d===today&&s.attendance[i]!=="")){
     feedback(true);const i=s.dates.findIndex((d,k)=>d===today&&s.attendance[k]!=="");

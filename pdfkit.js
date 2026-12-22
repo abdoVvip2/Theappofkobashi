@@ -67,6 +67,8 @@
   }
   function csvBlob(rows) {
     const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const c = window.KProfile && KProfile.current;                    // نسخة المراكز: اسم المدرسة أول سطر
+    if (c && c.name) rows = [[c.name]].concat(rows);
     return new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   }
   window.KPdf = { buildPdf, pageFromCanvas, canvasToPages, saveBlob, shareOrSave, csvBlob };

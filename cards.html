@@ -149,6 +149,18 @@ function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,
 const getAll=s=>new Promise(res=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>res([]);});
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const payload=s=>"KANASHI:1:"+s.id;
+const pkey=s=>s.personId||s.id;   // بطاقة واحدة للتلميذ وإن كان في عدة أفواج
+function persons(g){
+  const map=new Map();
+  students.forEach(s=>{const k=pkey(s);if(!map.has(k))map.set(k,[]);map.get(k).push(s);});
+  const out=[];
+  map.forEach((a,k)=>{
+    const inG=g==="__all"?a:a.filter(s=>s.group===g); if(!inG.length) return;
+    const main=inG.find(s=>s.id===k)||inG[0];
+    out.push(Object.assign({},main,{id:k,_g:main.group,group:inG.map(s=>s.group).filter(Boolean).join(" · ")}));
+  });
+  return out;
+}
 
 /* ───── صور التلاميذ (قاعدة منفصلة، لا تمس قاعدة البيانات الرئيسية) ───── */
 function openPhotoDB(){return new Promise(res=>{try{
@@ -251,7 +263,7 @@ async function removePhoto(id){await delPhoto(id);delete photos[id];render();}
 const schoolMM=n=>n.length>40?2.7:n.length>30?3:n.length>22?3.4:3.8;
 const PERSON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
 function cardHTML(s){
-  const e=eff(s.group), ph=!!e.showPhoto, pic=photos[s.id];
+  const e=eff(s._g||s.group), ph=!!e.showPhoto, pic=photos[s.id];
   const vars=`--c1:${e.c1};--c2:${e.c2};--acc:${e.acc};--ctext:${e.ctext};--cbg:${e.cbg}`;
   const tLine=(e.showTeacher!==false&&e.teacher)?esc(e.teacher):"", oLine=e.owner?esc(e.owner):"";
   const owner=(tLine||oLine)?`<span class="id-owner">${tLine}${tLine&&oLine?"<br><small>"+oLine+"</small>":oLine}</span>`:"";
@@ -278,7 +290,7 @@ function cardHTML(s){
 }
 function render(){
   const g=document.getElementById("grp").value;
-  const list=students.filter(s=>g==="__all"||s.group===g).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
+  const list=persons(g).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar"));
   document.getElementById("count").textContent=list.length+" بطاقة";
   const sheet=document.getElementById("sheet");
   if(!list.length){sheet.innerHTML='<div class="empty">لا يوجد تلاميذ في هذا الفوج بعد.</div>';return;}
@@ -299,8 +311,8 @@ function drawPhotoBox(x,img,X,Y,Wd,Ht){
 }
 
 async function downloadPng(id){
-  const s=students.find(z=>z.id===id); if(!s) return;
-  const e=eff(s.group), ph=!!e.showPhoto;
+  const s=persons(document.getElementById("grp").value).find(z=>z.id===id); if(!s) return;
+  const e=eff(s._g||s.group), ph=!!e.showPhoto;
   const W=1012,H=638,TOP=126, c=document.createElement("canvas"); c.width=W;c.height=H; const x=c.getContext("2d");
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
   const [logo,bg,pimg]=await Promise.all([loadImg(e.logo),loadImg(e.bg),ph?loadImg(photos[id]):null]);

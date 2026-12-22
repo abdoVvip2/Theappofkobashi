@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="theme.js"></script>
-<script src="license.js"></script><script src="guard.js"></script>
+<script src="license.js"></script><script src="guard.js"></script><script src="profile.js"></script>
 <script src="i18n-fr.js"></script><script src="i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2563eb">
@@ -45,7 +45,7 @@ async function compute(ym) {
     const t = teachers.find(x => x.id === a.teacherId); const inc = receipts.filter(r => C.ymOfTs(r.ts) === ym && r.group === g.name).reduce((x, r) => x + (Number(r.amount) || 0), 0);
     return { name: g.name, n, cap: room ? Number(room.capacity) : 0, room: room ? room.name : "—", teacher: t ? t.name : "—", inc }; }).sort((x, y) => y.n - x.n);
   const tstats = teachers.map(t => ({ t, d: C.dues(t, ym, ctx) }));
-  R = { ym, cur, prev, debts, gstats, tstats, counts: { students: students.length, groups: groups.length, teachers: teachers.length, rooms: rooms.length } };
+  R = { ym, cur, prev, debts, gstats, tstats, counts: { students: new Set(students.map(x => x.personId || x.id)).size, groups: groups.length, teachers: teachers.length, rooms: rooms.length } };
 }
 function render() {
   const { ym, cur, prev, debts, gstats, tstats, counts } = R;
@@ -82,5 +82,6 @@ async function go() { await compute($("month").value || C.ymNow()); render(); }
 $("month").value = C.ymNow(); $("month").addEventListener("change", go);
 C.guard().then(ok => { if (ok) go(); });
 </script>
+<script>window.KProfile && KProfile.mountPrintHead();</script>
 </body>
 </html>

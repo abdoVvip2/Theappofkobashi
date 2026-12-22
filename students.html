@@ -314,6 +314,7 @@
     <div class="modal-content">
         <h3 id="modalTitle">إضافة تلميذ</h3>
         <input type="hidden" id="editId">
+        <input type="hidden" id="addPk">
         <input type="text"   id="name"  class="inp" placeholder="الاسم الكامل">
         <input type="number" id="phone" class="inp" placeholder="رقم هاتف ولي الأمر (اختياري)">
         <select id="group" class="inp"></select>
@@ -443,7 +444,36 @@ async function populateGroups(selected = "") {
     });
 }
 
+/* نسخة المراكز: التلميذ الواحد قد يدرس في أكثر من فوج — سجل لكل فوج (حضور ودفع مستقلان) يربطها personId */
+let CENTER = false;
+const pk = s => s.personId || s.id;
+const lockFields = on => ["name","phone"].forEach(f => { const el = document.getElementById(f); el.readOnly = on; el.style.opacity = on ? ".65" : ""; });
+
+async function openAddGroup(personKey) {
+    const mine = (await getAllStudents()).filter(s => pk(s) === personKey);
+    if (!mine.length) return;
+    const joined = mine.map(s => s.group), free = (await getAllGroups()).filter(g => !joined.includes(g));
+    if (!free.length) { alert("هذا التلميذ مسجل في كل الأفواج الموجودة."); return; }
+    lockFields(true);
+    document.getElementById("modal").style.display = "flex";
+    document.getElementById("modalTitle").innerText = "إضافة إلى فوج آخر";
+    document.getElementById("editId").value = "";
+    document.getElementById("addPk").value = personKey;
+    document.getElementById("name").value = mine[0].name;
+    document.getElementById("phone").value = mine[0].phone || "";
+    await populateGroups();
+    [...document.getElementById("group").options].forEach(o => { if (joined.includes(o.value)) o.remove(); });
+}
+
+const newEnrollment = (name, phone, group, personKey) => Object.assign({
+    id: Date.now(), name, phone, group,
+    paid: 0, debt: 0, registeredAt: Date.now(),
+    attendance: [], dates: [], paymentMode: null, cycles: [], history: []
+}, personKey ? { personId: personKey } : {});
+
 function openModal(id = null) {
+    lockFields(false);
+    document.getElementById("addPk").value = "";
     document.getElementById("modal").style.display = "flex";
     if (id) {
         getStudent(id).then(s => {
@@ -468,21 +498,49 @@ async function save() {
     const editId = document.getElementById("editId").value;
     if (!name) { alert("الاسم مطلوب!"); return; }
 
-    if (editId) {
+    const addPk = Number(document.getElementById("addPk").value) || 0;
+    if (addPk) {
+        if (group === "غير محدد") { alert("اختر الفوج."); return; }
+        const all = await getAllStudents(), mine = all.filter(x => pk(x) === addPk);
+        if (mine.some(x => x.group === group)) { alert("التلميذ مسجل في هذا الفوج مسبقًا."); return; }
+        const idle = mine.find(x => x.group === "غير محدد");
+        if (idle) await putStudent({ ...idle, group });
+        else await putStudent(newEnrollment(name, phone, group, addPk));
+    } else if (editId) {
         const s = await getStudent(Number(editId));
+        const sibs = (await getAllStudents()).filter(x => pk(x) === pk(s) && x.id !== s.id);
+        if (sibs.some(x => x.group === group && group !== "غير محدد")) { alert("التلميذ مسجل في هذا الفوج مسبقًا."); return; }
         await putStudent({ ...s, name, phone, group });
+        for (const x of sibs) await putStudent({ ...x, name, phone });
     } else {
-        await putStudent({
-            id: Date.now(), name, phone, group,
-            paid: 0, debt: 0,
-            registeredAt: Date.now(),
-            attendance: [], dates: [],
-            paymentMode: null,
-            cycles: [],      // ← سجل الدورات المكتملة
-            history: []
-        });
+        if (CENTER) {
+            const same = (await getAllStudents()).find(x => x.name.trim() === name);
+            if (same && confirm("يوجد تلميذ بالاسم نفسه (" + name + ") في فوج «" + same.group + "».\n\nموافق: هو نفسه، أضفه إلى الفوج المختار أيضًا.\nإلغاء: تلميذ آخر بالاسم نفسه.")) {
+                if (group === "غير محدد") { alert("اختر الفوج."); return; }
+                const mine = (await getAllStudents()).filter(x => pk(x) === pk(same));
+                if (mine.some(x => x.group === group)) { alert("التلميذ مسجل في هذا الفوج مسبقًا."); return; }
+                await putStudent(newEnrollment(name, phone || same.phone || "", group, pk(same)));
+                closeModal(); render(); return;
+            }
+        }
+        await putStudent(newEnrollment(name, phone, group));
     }
     closeModal();
+    render();
+}
+
+async function removeEnrollment(id) {
+    const s = await getStudent(id); if (!s) return;
+    const hasData = (s.attendance || []).some(v => v) || Number(s.paid || 0) || Number(s.debt || 0) || (s.cycles || []).length || (s.history || []).length;
+    if (!confirm("إزالة «" + s.name + "» من فوج «" + s.group + "»؟" + (hasData ? "\n\nسيُحذف حضوره ودفعه في هذا الفوج" + (Number(s.debt || 0) ? "، وعليه دين " + s.debt + " دج" : "") + ". لا يمكن التراجع." : ""))) return;
+    await deleteStudent(id); render();
+}
+
+async function removePerson(personKey) {
+    const mine = (await getAllStudents()).filter(s => pk(s) === personKey);
+    if (!mine.length) return;
+    if (!confirm("حذف «" + mine[0].name + "» نهائيًا من كل أفواجه (" + mine.length + ")؟")) return;
+    for (const s of mine) await deleteStudent(s.id);
     render();
 }
 
@@ -714,6 +772,8 @@ function renderList(students) {
         return;
     }
 
+    if (CENTER) { container.innerHTML = renderPersons(students); return; }
+
     const sorted = [...students].sort((a, b) => (b.debt||0) - (a.debt||0));
     container.innerHTML = sorted.map(s => {
         const isDebt = Number(s.debt||0) > 0;
@@ -741,7 +801,44 @@ function renderList(students) {
     }).join("");
 }
 
+function renderPersons(list) {
+    const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const map = new Map();
+    list.forEach(s => { const k = pk(s); if (!map.has(k)) map.set(k, []); map.get(k).push(s); });
+    const debtOf = a => a.reduce((x, s) => x + Number(s.debt || 0), 0);
+    return [...map.entries()].sort((a, b) => debtOf(b[1]) - debtOf(a[1])).map(([key, a]) => {
+        const main = a.find(s => s.id === key) || a[0], total = debtOf(a), multi = a.length > 1;
+        const rows = a.map(s => {
+            const d = Number(s.debt || 0);
+            return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:12px;margin-top:6px;">
+                <div style="flex:1;min-width:0;">
+                    <div style="font-weight:800;font-size:.9rem;"><i class="fas fa-users"></i> ${esc(s.group)}</div>
+                    <div class="debt-status ${d > 0 ? 'status-danger' : 'status-success'}">${d > 0 ? `دين: ${lat(d)} دج` : 'الحساب مدفوع ✓'}</div>
+                </div>
+                <button class="btn-op btn-ar" style="flex:0 0 42px" onclick="openArchive(${s.id})" title="الأرشيف" aria-label="الأرشيف"><i class="fas fa-history"></i></button>
+                <button class="btn-op btn-ed" style="flex:0 0 42px" onclick="openModal(${s.id})" title="تعديل" aria-label="تعديل"><i class="fas fa-user-edit"></i></button>
+                ${multi ? `<button class="btn-op btn-dl" style="flex:0 0 42px" onclick="removeEnrollment(${s.id})" title="إزالة من الفوج" aria-label="إزالة من الفوج">−</button>` : ""}
+            </div>`;
+        }).join("");
+        return `<div class="student-card ${total > 0 ? 'has-debt' : ''}">
+            <div class="card-header"><div class="info" style="width:100%">
+                <h4>${esc(main.name)}</h4>
+                <p>${multi ? "مسجل في " + lat(a.length) + " أفواج" + (total > 0 ? " · مجموع الدين: " + lat(total) + " دج" : "") : ""}</p>
+                ${rows}
+            </div></div>
+            <div class="action-grid">
+                ${main.phone ? `
+                    <a href="https://wa.me/${waNum(main.phone)}" class="btn-op btn-wa" title="واتساب"><i class="fab fa-whatsapp"></i></a>
+                    <a href="tel:${esc(main.phone)}" class="btn-op btn-ph" title="اتصال"><i class="fas fa-phone-alt"></i></a>` : ''}
+                <button class="btn-op btn-ar" style="font-weight:800" onclick="openAddGroup(${key})"><i class="fas fa-plus"></i> فوج آخر</button>
+                <button class="btn-op btn-dl" onclick="removePerson(${key})" title="حذف"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        </div>`;
+    }).join("");
+}
+
 async function render() {
+    try { CENTER = (await KLicense.getPlan()) === "center"; } catch (e) {}
     const students = await getAllStudents();
     renderList(students);
 }

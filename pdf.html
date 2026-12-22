@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script src="theme.js"></script>
-<script src="license.js"></script><script src="guard.js"></script>
+<script src="license.js"></script><script src="guard.js"></script><script src="profile.js"></script>
 <script src="i18n-fr.js"></script><script src="i18n.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -199,6 +199,7 @@
     }
 
     async function loadReports() {
+        if (window.KProfile) KProfile.current = await KProfile.load();
         const db = await openDB();
         const tx = db.transaction(["students", "groups"], "readonly");
         const students = await new Promise(r => tx.objectStore("students").getAll().onsuccess = e => r(e.target.result));
@@ -306,7 +307,7 @@
         const el = document.createElement("div");
         el.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0f172a;padding:40px;direction:rtl;font-family:'Cairo','Segoe UI',Tahoma,sans-serif;box-sizing:border-box;";
         const total = window.__reports.reduce((a, r) => a + r.gSt.length, 0);
-        let html = `<div style="border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:22px;">
+        let html = `${centerHead()}<div style="border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:22px;">
             <div style="font-size:24px;font-weight:900;">سجل الحضور والدفع — كل الأفواج</div>
             <div style="font-size:15px;color:#475569;margin-top:4px;">${window.__reports.length} فوج · ${total} تلميذ · ${new Date().toLocaleDateString('ar-DZ')}</div></div>`;
         window.__reports.forEach(({ g, gSt }) => {
@@ -349,7 +350,7 @@
 
     function downloadAllCsv() {
         const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-        const lines = [[`سجل الحضور والدفع - كل الأفواج`], [`التاريخ: ${new Date().toLocaleDateString('ar-DZ')}`], []];
+        const lines = [...centerRow(), [`سجل الحضور والدفع - كل الأفواج`], [`التاريخ: ${new Date().toLocaleDateString('ar-DZ')}`], []];
         window.__reports.forEach(({ g, gSt }) => {
             const { head, rows } = reportRows(g, gSt);
             lines.push([`فوج ${g.name}`], head, ...rows.map(r => r.map(c => String(c).replace(/\n/g, " "))), []);
@@ -362,6 +363,10 @@
 
     const cellColor = c => { c = String(c); return c.startsWith('غائب') ? 'color:#dc2626;' : c.startsWith('حاضر') ? 'color:#16a34a;' : ''; };
     const cellHtml = c => { c = String(c); const i = c.indexOf('\n'); return i < 0 ? c : c.slice(0, i) + '<br><span style="font-size:10px;font-weight:700;color:#64748b;">' + c.slice(i + 1) + '</span>'; };
+
+    // نسخة المراكز: اسم وشعار المدرسة على كل وثيقة
+    const centerRow = () => (window.KProfile && KProfile.current && KProfile.current.name) ? [[KProfile.current.name]] : [];
+    const centerHead = () => window.KProfile ? KProfile.headHtml(KProfile.current) : "";
 
     function reportRows(group, students) {
         const maxSess = group.sessionsCount || 4;
@@ -396,7 +401,7 @@
         const { g, gSt } = window.__reports[i];
         const { head, rows } = reportRows(g, gSt);
         const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-        const lines = [[`سجل الحضور - فوج ${g.name}`], [`التاريخ: ${new Date().toLocaleDateString('ar-DZ')}`], head, ...rows.map(r => r.map(c => String(c).replace(/\n/g, " ")))]
+        const lines = [...centerRow(), [`سجل الحضور - فوج ${g.name}`], [`التاريخ: ${new Date().toLocaleDateString('ar-DZ')}`], head, ...rows.map(r => r.map(c => String(c).replace(/\n/g, " ")))]
             .map(r => r.map(q).join(","));
         saveBlob(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }), `${safeFileName(g.name)}.csv`);
     }
@@ -409,7 +414,7 @@
         const th = head.map(h => `<th style="border:1px solid #cbd5e1;background:#eff6ff;padding:8px 4px;font-size:13px;">${h}</th>`).join("");
         const trs = rows.map(r => "<tr>" + r.map((c, k) =>
             `<td style="border:1px solid #e2e8f0;padding:7px 4px;font-size:13px;text-align:${k===0?'right':'center'};${cellColor(c)}">${cellHtml(c)}</td>`).join("") + "</tr>").join("");
-        el.innerHTML = `
+        el.innerHTML = `${centerHead()}
             <div style="border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:18px;">
                 <div style="font-size:22px;font-weight:900;">سجل الحضور الشهري</div>
                 <div style="font-size:15px;color:#475569;margin-top:4px;">فوج ${group.name} · ${students.length} تلميذ · ${new Date().toLocaleDateString('ar-DZ')}</div>
@@ -577,7 +582,7 @@
       const lastBold = b.always;
       const trs = b.rows.map((r, ri) => `<tr${lastBold && ri === b.rows.length - 1 ? ' style="font-weight:900;background:#f8fafc"' : ""}>` + r.map((c, k) => `<td style="border:1px solid #e2e8f0;padding:7px 5px;font-size:13px;text-align:${(b.head[k] === "التلميذ" || b.head[k] === "الفوج" || b.head[k] === "الشهر") ? "right" : "center"};">${esc2(c)}</td>`).join("") + "</tr>").join("");
       const chips = (b.sum || []).map(x => `<span style="display:inline-block;background:#f1f5f9;border-radius:99px;padding:5px 14px;margin:0 0 0 8px;font-size:13px;font-weight:800;">${x[0]}: <b>${x[1]}</b></span>`).join("");
-      el.innerHTML = `<div style="border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:16px;"><div style="font-size:22px;font-weight:900;">${d.title}</div><div style="font-size:14px;color:#475569;margin-top:4px;">${new Date().toLocaleDateString('ar-DZ')}</div></div>
+      el.innerHTML = `${centerHead()}<div style="border-bottom:3px solid #2563eb;padding-bottom:12px;margin-bottom:16px;"><div style="font-size:22px;font-weight:900;">${d.title}</div><div style="font-size:14px;color:#475569;margin-top:4px;">${new Date().toLocaleDateString('ar-DZ')}</div></div>
         <div style="margin-bottom:14px;">${chips}</div><table style="width:100%;border-collapse:collapse;"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table>
         <div style="margin-top:18px;font-size:11px;color:#94a3b8;text-align:left;">كناشي Pro</div>`;
       document.body.appendChild(el); return el;

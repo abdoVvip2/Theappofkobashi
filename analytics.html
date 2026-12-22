@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script src="theme.js"></script>
-<script src="license.js"></script><script src="guard.js"></script>
+<script src="license.js"></script><script src="guard.js"></script><script src="profile.js"></script>
 <script src="i18n-fr.js"></script><script src="i18n.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -425,5 +425,6 @@
     openDB().then(refreshAll).catch(err => alert("خطأ في قاعدة البيانات: " + err));
 </script>
 <script src="pwa.js" defer></script>
+<script>window.KProfile && KProfile.mountPrintHead();</script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script src="theme.js"></script>
-<script src="license.js"></script><script src="guard.js"></script>
+<script src="license.js"></script><script src="guard.js"></script><script src="profile.js"></script>
 <script src="i18n-fr.js"></script><script src="i18n.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -840,6 +840,17 @@
                 layoutSessions();
                 await new Promise(r => setTimeout(r, 80));
 
+                if (window.KProfile && KProfile.current) {            // اسم وشعار المدرسة فوق صورة الجدول
+                    const head = document.createElement('div');
+                    head.id = 'kpJdHead';
+                    head.innerHTML = KProfile.headHtml(KProfile.current);
+                    const ts = document.querySelector('.table-section');
+                    ts.insertBefore(head, ts.firstChild);
+                    const img = head.querySelector('img');
+                    if (img && !img.complete) await new Promise(r => { img.onload = img.onerror = r; });
+                    layoutSessions();
+                }
+
                 const canvas = await html2canvas(document.querySelector('.table-section'), {
                     scale: 2,
                     backgroundColor: '#ffffff',
@@ -853,6 +864,7 @@
             } catch (e) {
                 alert('تعذر تحميل الجدول، حاول مرة أخرى');
             } finally {
+                const kh = document.getElementById('kpJdHead'); if (kh) kh.remove();
                 wrapper.style.overflow = originalOverflow;
                 wrapper.style.width = originalWidth;
                 layoutSessions();

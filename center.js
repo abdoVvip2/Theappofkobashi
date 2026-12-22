@@ -98,6 +98,8 @@
   const money = n => (Math.round(Number(n) || 0)).toLocaleString("en-US").replace(/,/g, "\u00a0");
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const csv = (name, rows) => {
+    const cp = window.KProfile && KProfile.current;                    // اسم المدرسة أول سطر
+    if (cp && cp.name) rows = [[cp.name]].concat(rows);
     const body = "﻿" + rows.map(r => r.map(c => '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"').join(",")).join("\r\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body], { type: "text/csv;charset=utf-8" })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   };

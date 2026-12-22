@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="theme.js"></script>
-<script src="license.js"></script><script src="guard.js"></script>
+<script src="license.js"></script><script src="guard.js"></script><script src="profile.js"></script>
 <script src="i18n-fr.js"></script><script src="i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2563eb">
@@ -39,19 +39,22 @@
 const $ = id => document.getElementById(id), C = KCenter;
 let parents = [], students = [], sel = new Set();
 async function load() { [parents, students] = await Promise.all([C.all("parents"), C.mainAll("students")]); render(); }
-const kidsOf = p => (p.studentIds || []).map(id => students.find(s => s.id === id)).filter(Boolean);
+const pk = s => s.personId || s.id;   // تلميذ في عدة أفواج = سجل لكل فوج
+const kidsOf = p => students.filter(s => (p.studentIds || []).includes(pk(s)));
+const uniq = arr => [...new Map(arr.map(s => [pk(s), s])).values()];
+const groupsOf = k => students.filter(s => pk(s) === k).map(s => s.group).filter(Boolean).join(" · ");
 const sum = (arr, k) => arr.reduce((x, s) => x + (Number(s[k]) || 0), 0);
 function render() {
   const q = $("q").value.trim();
   const linked = new Set(parents.flatMap(p => p.studentIds || []));
-  const free = students.filter(s => !linked.has(s.id)).length;
+  const free = uniq(students).filter(s => !linked.has(pk(s))).length;
   $("hint").innerHTML = students.length && free ? `<div class="c-mut" style="margin-bottom:10px">${free} تلميذ غير مرتبط بولي أمر بعد.</div>` : "";
   const list = parents.filter(p => !q || p.name.includes(q) || (p.phone || "").includes(q) || kidsOf(p).some(s => s.name.includes(q)));
   if (!list.length) { $("list").innerHTML = `<div class="c-empty">${parents.length ? "لا توجد نتائج." : "لا توجد حسابات أولياء أمور.<br>اضغط + لإنشاء أول حساب وربط أبنائه."}</div>`; return; }
   $("list").innerHTML = list.map(p => { const k = kidsOf(p), debt = sum(k, "debt"), paid = sum(k, "paid");
     return `<div class="c-card"><div class="c-row"><div class="c-sp"><b style="font-size:1.05rem">${C.esc(p.name)}</b><div class="c-mut">${C.esc(p.phone || "بدون هاتف")}</div></div>
       <span class="c-chip ${debt > 0 ? "r" : "g"}">${debt > 0 ? "عليه " + C.money(debt) + " دج" : "لا دين"}</span></div>
-      <div style="margin:10px 0">${k.length ? k.map(s => `<span class="c-chip" style="margin:0 0 4px 4px">${C.esc(s.name)}</span>`).join("") : '<span class="c-mut">لم يُربط أبناء بعد</span>'}</div>
+      <div style="margin:10px 0">${k.length ? uniq(k).map(s => `<span class="c-chip" style="margin:0 0 4px 4px">${C.esc(s.name)}</span>`).join("") : '<span class="c-mut">لم يُربط أبناء بعد</span>'}</div>
       <div class="c-row" style="justify-content:space-between"><span class="c-mut">إجمالي المدفوع</span><b class="up">${C.money(paid)} دج</b></div>
       <div class="c-row" style="margin-top:12px"><button class="c-btn sm c-sp" onclick="openStmt(${p.id})">كشف الحساب</button><button class="c-btn sec sm" onclick="openParent(${p.id})">تعديل</button></div></div>`; }).join("");
 }
@@ -64,8 +67,8 @@ function openParent(id) {
 function drawKids() {
   const q = $("sq").value.trim(), me = Number($("pId").value) || 0;
   const taken = new Set(parents.filter(p => p.id !== me).flatMap(p => p.studentIds || []));
-  const list = students.filter(s => (!q || s.name.includes(q)) && !taken.has(s.id)).sort((a, b) => (sel.has(b.id) - sel.has(a.id)) || a.name.localeCompare(b.name, "ar"));
-  $("kids").innerHTML = list.length ? list.map(s => `<label style="display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" ${sel.has(s.id) ? "checked" : ""} onchange="tgl(${s.id},this.checked)" style="width:20px;height:20px"><span class="c-sp"><b>${C.esc(s.name)}</b><div class="c-mut">${C.esc(s.group || "")}</div></span></label>`).join("") : '<div class="c-empty" style="padding:18px">لا يوجد تلاميذ متاحون.</div>';
+  const list = uniq(students).filter(s => (!q || s.name.includes(q)) && !taken.has(pk(s))).sort((a, b) => (sel.has(pk(b)) - sel.has(pk(a))) || a.name.localeCompare(b.name, "ar"));
+  $("kids").innerHTML = list.length ? list.map(s => `<label style="display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" ${sel.has(pk(s)) ? "checked" : ""} onchange="tgl(${pk(s)},this.checked)" style="width:20px;height:20px"><span class="c-sp"><b>${C.esc(s.name)}</b><div class="c-mut">${C.esc(groupsOf(pk(s)))}</div></span></label>`).join("") : '<div class="c-empty" style="padding:18px">لا يوجد تلاميذ متاحون.</div>';
 }
 function tgl(id, on) { on ? sel.add(id) : sel.delete(id); }
 async function saveParent() {
@@ -97,12 +100,13 @@ function waRemind(id) {
 }
 async function payAll(id) {
   const p = parents.find(x => x.id === id), k = kidsOf(p).filter(s => Number(s.debt) > 0), total = sum(k, "debt");
-  if (!k.length || !confirm(`تسجيل دفع ${C.money(total)} دج وتصفير ديون ${k.length} من أبناء ${p.name}؟`)) return;
+  if (!k.length || !confirm(`تسجيل دفع ${C.money(total)} دج وتصفير ديون ${uniq(k).length} من أبناء ${p.name}؟`)) return;
   for (const s of k) { s.paid = (Number(s.paid) || 0) + Number(s.debt); s.debt = 0; s.paymentMode = "cash"; await C.mainPut("students", s); }
-  const rec = KReceipts.add({ studentId: k[0].id, name: "أسرة " + p.name, group: k.map(s => s.name).join("، "), amount: total, kind: "debt", remainingDebt: 0 });
+  const rec = KReceipts.add({ studentId: k[0].id, name: "أسرة " + p.name, group: uniq(k).map(s => s.name).join("، "), amount: total, kind: "debt", remainingDebt: 0 });
   await load(); closeM("mS"); KReceipts.toast(rec);
 }
 C.guard().then(ok => { if (ok) load(); });
 </script>
+<script>window.KProfile && KProfile.mountPrintHead();</script>
 </body>
 </html>

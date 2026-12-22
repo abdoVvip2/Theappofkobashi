@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <script src="theme.js"></script>
-<script src="license.js"></script><script src="guard.js"></script>
+<script src="license.js"></script><script src="guard.js"></script><script src="profile.js"></script>
 <script src="i18n-fr.js"></script><script src="i18n.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -60,6 +60,7 @@ body{margin:0;background:var(--bg);font-family:'Cairo','Segoe UI',Tahoma,sans-se
 .sheet.land{width:297mm;height:209.5mm;padding:8mm 10mm 6mm}
 .sheet:last-child{break-after:auto;page-break-after:auto}
 .sh-head{margin-bottom:4mm}
+.sh-logo{position:absolute;top:5mm;inset-inline-start:12mm;height:13mm;max-width:28mm;object-fit:contain;z-index:2}
 .sh-title{font-size:16pt;font-weight:900;margin:0 0 3mm;text-align:center}
 .sh-meta{display:flex;gap:6mm;font-size:9.5pt;font-weight:700;margin-bottom:1.5mm}
 .sh-meta>span{flex:1;display:flex;align-items:flex-end;gap:2mm;white-space:nowrap}
@@ -148,7 +149,9 @@ const fill=(v,min)=>`<span class="fill"${min?` style="min-width:${min}mm"`:""}>$
 const cb=()=>'<i class="cb"></i>';
 const rows=(n,fn)=>Array.from({length:n},(_,i)=>fn(i+1)).join("");
 const empty=n=>"<td></td>".repeat(n);
-const sheet=(l,inner,land)=>`<section class="sheet${land?" land":""}" dir="${l==="fr"?"ltr":"rtl"}" lang="${l}">${inner}<div class="sh-foot">Kanashi · كناشي</div></section>`;
+let CENTER_ID=null;   // اسم وشعار المدرسة (نسخة المراكز)
+if(window.KProfile) KProfile.load().then(p=>{CENTER_ID=p; if(p&&p.name) CTX.school=p.name;});
+const sheet=(l,inner,land)=>{const c=CENTER_ID;return `<section class="sheet${land?" land":""}" dir="${l==="fr"?"ltr":"rtl"}" lang="${l}">${c&&c.logo?`<img class="sh-logo" src="${KProfile.esc(c.logo)}" alt="">`:""}${inner}<div class="sh-foot">${c&&c.name?KProfile.esc(c.name)+" · ":""}Kanashi · كناشي</div></section>`;};
 function head(l,title,extra){const t=T(l);
   return `<div class="sh-head"><h2 class="sh-title">${title}</h2><div class="sh-meta"><span>${t("الأستاذ:","Enseignant(e) :")}${fill(CTX.teacher)}</span><span>${t("المؤسسة:","Établissement :")}${fill(CTX.school)}</span></div>${extra?`<div class="sh-meta">${extra}</div>`:""}</div>`;}
 const lab=(l,a,f,v,min)=>`<span>${T(l)(a,f)}${fill(v,min)}</span>`;

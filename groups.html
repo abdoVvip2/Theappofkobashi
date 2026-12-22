@@ -638,6 +638,10 @@
         const searchTerm = document.getElementById('search-student').value.toLowerCase();
         const container  = document.getElementById('available-students');
         let students = await getAll(STORE_STUDENTS);
+        // تلميذ مسجل في أكثر من فوج يظهر مرة واحدة
+        const pk = s => s.personId || s.id, seen = new Map();
+        students.forEach(s => { const k = pk(s); if (!seen.has(k) || s.group === groupName) seen.set(k, s); });
+        students = [...seen.values()];
         if (searchTerm) students = students.filter(s => s.name.toLowerCase().includes(searchTerm));
 
         container.innerHTML = students.length ? students.map(s => {
@@ -658,7 +662,30 @@
     async function linkToGroup(stId, groupName) {
         const students = await getAll(STORE_STUDENTS);
         const s = students.find(x => x.id === stId);
-        if (s) { s.group = groupName; await putItem(STORE_STUDENTS, s); renderAvailableStudents(); render(); }
+        if (!s) return;
+        const pk = x => x.personId || x.id;
+        const mine = students.filter(x => pk(x) === pk(s));
+        const real = x => x.group && x.group !== "غير محدد";
+        let center = false; try { center = (await KLicense.getPlan()) === "center"; } catch (e) {}
+        if (groupName === "غير محدد") {
+            const others = mine.filter(x => x.id !== s.id && real(x));
+            const empty = !(s.attendance || []).some(v => v) && !Number(s.paid || 0) && !Number(s.debt || 0) && !(s.cycles || []).length;
+            if (others.length && empty) await delItemById(STORE_STUDENTS, s.id);
+            else { s.group = groupName; await putItem(STORE_STUDENTS, s); }
+        } else if (center && real(s) && s.group !== groupName) {
+            // نسخة المراكز: يبقى في فوجه السابق ويُسجَّل في الجديد بحضور ودفع مستقلين
+            if (!confirm("«" + s.name + "» مسجل في «" + s.group + "».\nإضافته إلى «" + groupName + "» أيضًا؟")) return;
+            await putItem(STORE_STUDENTS, { id: Date.now(), personId: pk(s), name: s.name, phone: s.phone || "", group: groupName, paid: 0, debt: 0,
+                registeredAt: Date.now(), attendance: [], dates: [], paymentMode: null, cycles: [], history: [] });
+        } else { s.group = groupName; await putItem(STORE_STUDENTS, s); }
+        renderAvailableStudents(); render();
+    }
+    function delItemById(store, id) {
+        return new Promise(res => {
+            const r = indexedDB.open(localStorage.getItem("kanashi_demo") === "1" ? "kanashi_demo_db" : "kanashi_db");
+            r.onsuccess = () => { const d = r.result, t = d.transaction(store, "readwrite"); t.objectStore(store).delete(id); t.oncomplete = () => { d.close(); res(); }; t.onerror = () => { d.close(); res(); }; };
+            r.onerror = () => res();
+        });
     }
 
     function esc(v){ return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
