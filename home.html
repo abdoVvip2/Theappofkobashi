@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2563eb">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="icons.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -715,6 +715,8 @@
     </div>
 
     <a class="dev-link" href="https://wa.me/213794718092" target="_blank" rel="noopener" onclick="return kContact(event)"><i class="fab fa-whatsapp"></i> تواصل مع المطور</a>
+    <a class="dev-link" id="verLink" href="updates.html"><i class="fas fa-rotate"></i> <span>سجل التحديثات</span> <b id="verNum" data-noi18n></b></a>
+    <script src="updates.js"></script><script>if(window.KUPDATES)document.getElementById("verNum").textContent="· النسخة "+KUPDATES[0].n+" ("+KUPDATES[0].date+")";</script>
     <a class="dev-link" href="#" onclick="KDemo.enable();return false;"><i class="fas fa-flask" style="color:#f59e0b"></i> جرّب التطبيق ببيانات تجريبية</a>
 
 </div>

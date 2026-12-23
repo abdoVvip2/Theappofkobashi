@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="icons.css">
     <style>
         :root {
             --ink: #0f172a;
@@ -617,7 +617,7 @@
             const row = $("liSync");
             row.className = "li-row small " + (synced ? "ok" : "off");
             $("liSyncText").textContent = synced ? "تم التحقق من الخادم الآن" : "يعمل دون اتصال — سيُعاد التحقق عند توفر الإنترنت";
-            row.querySelector("i").className = synced ? "fas fa-circle-check" : "fas fa-wifi-slash";
+            row.querySelector("i").className = synced ? "fas fa-circle-check" : "fas fa-mobile-screen-button";
         }
     }
 
@@ -643,7 +643,7 @@
         if (!rec) {
             const legacy = (() => { try { return localStorage.getItem("kanashi_code"); } catch (e) { return null; } })();
             if (legacy) {
-                if (!isOnline()) return showLogin('<i class="fas fa-wifi-slash"></i> يلزم اتصال بالإنترنت مرة واحدة للتحقق من كودك المحفوظ.');
+                if (!isOnline()) return showLogin('<i class="fas fa-mobile-screen-button"></i> يلزم اتصال بالإنترنت مرة واحدة للتحقق من كودك المحفوظ.');
                 $("mainContent").style.display = "none"; $("loading").style.display = "block";
                 try {
                     const r = await fetchLicense(legacy);
@@ -704,7 +704,7 @@
         if (!isOnline()) {
             return showLogin(clockWentBack
                 ? '<i class="fas fa-clock"></i> تم رصد تغيير في ساعة الجهاز. اتصل بالإنترنت للتحقق من اشتراكك.'
-                : '<i class="fas fa-wifi-slash"></i> انتهت مدة الاشتراك المحفوظة. اتصل بالإنترنت للتحقق من التجديد.');
+                : '<i class="fas fa-mobile-screen-button"></i> انتهت مدة الاشتراك المحفوظة. اتصل بالإنترنت للتحقق من التجديد.');
         }
         $("mainContent").style.display = "none"; $("loading").style.display = "block";
         try {
@@ -731,7 +731,7 @@
         if (!code) return;
         $("errorMsg").style.display = "none";
         if (!isOnline()) {
-            return showLogin('<i class="fas fa-wifi-slash"></i> يلزم الاتصال بالإنترنت لتفعيل الكود لأول مرة. بعدها يعمل التطبيق دون إنترنت.');
+            return showLogin('<i class="fas fa-mobile-screen-button"></i> يلزم الاتصال بالإنترنت لتفعيل الكود لأول مرة. بعدها يعمل التطبيق دون إنترنت.');
         }
         $("loading").style.display = "block";
         $("btnLogin").disabled = true;
@@ -760,7 +760,7 @@
         const local = await KLicense.get("trial");
         if (local && local.expiresAt > Date.now()) return enterTrial(local.expiresAt);
         if (local) return markTrialUsed();
-        if (!isOnline()) { msg.innerHTML = '<i class="fas fa-wifi-slash"></i> تفعيل التجربة المجانية يحتاج اتصالاً بالإنترنت.'; msg.style.display = "block"; return; }
+        if (!isOnline()) { msg.innerHTML = '<i class="fas fa-mobile-screen-button"></i> تفعيل التجربة المجانية يحتاج اتصالاً بالإنترنت.'; msg.style.display = "block"; return; }
         btn.disabled = true;
         try {
             const st = await checkTrialOnServer();

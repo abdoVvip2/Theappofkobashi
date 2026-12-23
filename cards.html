@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2563eb">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="icons.css">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f1f5f9;--white:#fff;--blue:#2563eb;--navy:#14275f;--gold:#f59e0b;--slate:#64748b;--dark:#0f172a;--green:#16a34a}
@@ -24,7 +25,33 @@ label{display:block;font-weight:700;font-size:.85rem;color:var(--slate);margin:0
 select,input[type=text]{width:100%;padding:13px 12px;border:2px solid #e2e8f0;border-radius:12px;font:inherit;font-size:1rem;background:#f8fafc;margin-bottom:12px}
 .btn{width:100%;border:none;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;background:var(--blue);color:#fff}
 .btn.sec{background:#e2e8f0;color:var(--dark)}
+.pg{display:contents}
+.id-head-curve{border-radius:0 0 50% 50% / 0 0 3.6mm 3.6mm}
+.id-top.light{background:transparent!important;color:var(--c1);border-bottom:.8mm solid var(--c2)}
+.id-pat{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.id-card.flip .id-body{flex-direction:row-reverse}
+.id-card.framed{border:1.2mm solid var(--acc)}
+.id-foot{font-size:2.6mm;font-weight:700;opacity:.65;margin-top:1.2mm}
+.id-no{white-space:nowrap}
+.id-card.hasph .id-foot,.id-card.hasph .id-no{font-size:2.2mm}
 .count{color:var(--slate);font-weight:700;font-size:.85rem;margin:4px 2px 12px}
+.setbtn{margin-inline-start:auto;border:1px solid #e2e8f0;background:var(--white);border-radius:14px;height:44px;padding:0 14px;font:inherit;font-weight:800;font-size:.9rem;color:var(--dark);cursor:pointer;display:flex;align-items:center;gap:8px}
+.modal{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.6);display:none;align-items:flex-end;justify-content:center}
+.modal.open{display:flex}
+.modal .box2{background:var(--white);width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 24px}
+.modal h2{font-size:1.05rem;margin:0 0 14px;font-weight:900}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{flex:1;min-width:74px;border:2px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px 6px;font:inherit;font-weight:800;font-size:.8rem;color:var(--dark);cursor:pointer}
+.seg button.on{border-color:var(--blue);background:#eff6ff;color:var(--blue)}
+.seg button i.dot{display:block;width:20px;height:20px;border-radius:50%;margin:0 auto 4px;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1}
+.palette{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-bottom:12px}
+.palette button{aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;cursor:pointer;padding:0}
+.palette button.on{box-shadow:0 0 0 3px var(--blue)}
+.sl{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-weight:700;font-size:.78rem;color:var(--slate)}
+.sl span{width:52px;flex-shrink:0}
+.sl input{-webkit-appearance:none;appearance:none;height:16px;border-radius:99px;margin:0;direction:ltr}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--dark);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.colorpanel{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:12px}
 .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;justify-items:center}
 .cardbox{display:flex;flex-direction:column;gap:6px;align-items:center}
 .id-card{width:85.6mm;height:54mm;border-radius:4mm;background:var(--cbg,#fff);border:1px solid #cbd5e1;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 4px 14px rgba(15,23,42,.08);-webkit-print-color-adjust:exact;print-color-adjust:exact;color:var(--ctext,#0f172a)}
@@ -75,19 +102,27 @@ label.dl{cursor:pointer;margin:0;font-size:.8rem;color:var(--blue)}
 .tgt-note{font-size:.8rem;font-weight:700;color:var(--slate);margin:-4px 0 12px;line-height:1.7}
 .btn.warn{background:#fee2e2;color:#b91c1c;margin-bottom:12px}
 @media print{
-  @page{size:A4;margin:10mm}
-  body{background:#fff;padding:0}
-  .top,.panel,.count,.dl,.actions,.hint,details.cust{display:none!important}
-  .wrap{max-width:none;padding:0}
-  .sheet{grid-template-columns:repeat(2,85.6mm);gap:6mm;justify-content:center}
-  .id-card{box-shadow:none;break-inside:avoid;border:1px dashed #94a3b8}
-  .cardbox{break-inside:avoid}
+  body{background:#fff;padding:0;margin:0}
+  .top,.panel,.count,.dl,.actions,.hint,details.cust,.modal{display:none!important}
+  .wrap{max-width:none;padding:0;margin:0}
+  .sheet{display:block}
+  .pg{display:grid;grid-template-columns:repeat(2,85.6mm);grid-auto-rows:54mm;gap:3mm 4mm;justify-content:center;align-content:start;break-after:page;page-break-after:always}
+  .pg:last-child{break-after:auto;page-break-after:auto}
+  .pp8 .pg{gap:6mm}
+  .pp18 .pg{grid-template-columns:repeat(3,65mm);grid-auto-rows:41.04mm;gap:2mm}
+  .pp18 .cardbox{width:65mm;height:41.04mm}
+  .pp18 .id-card{zoom:.76}
+  .id-card{box-shadow:none;break-inside:avoid;outline:.25mm dashed #94a3b8;outline-offset:0;border:none}
+  .id-card.framed{border:1.2mm solid var(--acc)}
+  .sheet.nocut .id-card{outline:none}
+  .cardbox{break-inside:avoid;gap:0}
 }
 </style>
+<style id="pageCss">@media print{@page{size:A4;margin:5mm}}</style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a class="back" href="home.html" aria-label="رجوع">›</a><h1>بطاقات التلاميذ (QR)</h1></div>
+  <div class="top"><a class="back" href="home.html" aria-label="رجوع">›</a><h1>بطاقات التلاميذ (QR)</h1><button type="button" class="setbtn" onclick="openSet()"><i class="fas fa-sliders"></i> إعدادات</button></div>
 
   <div class="panel">
     <label for="grp">الفوج</label>
@@ -105,37 +140,64 @@ label.dl{cursor:pointer;margin:0;font-size:.8rem;color:var(--blue)}
       <label>قوالب جاهزة</label>
       <div class="presets" id="presets"></div>
 
-      <label for="school">اسم المدرسة أو المؤسسة</label>
-      <input type="text" id="school" maxlength="40" placeholder="مثال: مدرسة النجاح للدعم">
       <label for="teacher">اسم الأستاذ (يمكنك تعديله في أي وقت)</label>
       <input type="text" id="teacher" maxlength="40" placeholder="مثال: أ. كريم بن علي">
       <label for="owner">سطر إضافي (المادة، الهاتف...) — اختياري</label>
       <input type="text" id="owner" maxlength="40" placeholder="مثال: الرياضيات — 0555 00 00 00">
 
-      <label>الشعار أو الصورة (يظهر في شريط البطاقة)</label>
-      <div class="filebtn"><label class="fb">اختيار صورة<input type="file" accept="image/*" id="logoFile"></label><button onclick="clearImg('logo')">حذف</button></div>
       <label>صورة الخلفية</label>
       <div class="filebtn"><label class="fb">اختيار خلفية<input type="file" accept="image/*" id="bgFile"></label><button onclick="clearImg('bg')">حذف</button></div>
       <label for="bgOp">وضوح الخلفية: <span id="bgOpV"></span></label>
       <input type="range" id="bgOp" min="5" max="100" step="5">
 
-      <div class="grid2">
-        <div class="colorbox"><input type="color" id="c1"><span>لون الشريط (1)</span></div>
-        <div class="colorbox"><input type="color" id="c2"><span>لون الشريط (2)</span></div>
-        <div class="colorbox"><input type="color" id="acc"><span>الشريط السفلي</span></div>
-        <div class="colorbox"><input type="color" id="ctext"><span>لون النص</span></div>
-        <div class="colorbox"><input type="color" id="cbg"><span>لون الخلفية</span></div>
+      <label>شكل الشريط العلوي</label>
+      <div class="seg" data-k="hstyle"><button type="button" data-v="grad">متدرّج</button><button type="button" data-v="solid">لون واحد</button><button type="button" data-v="curve">منحنٍ</button><button type="button" data-v="light">فاتح</button></div>
+      <label>زخرفة الخلفية</label>
+      <div class="seg" data-k="pattern"><button type="button" data-v="none">بلا</button><button type="button" data-v="dots">نقاط</button><button type="button" data-v="lines">خطوط</button><button type="button" data-v="circles">دوائر</button><button type="button" data-v="grid">مربعات</button></div>
+      <label>مكان رمز QR</label>
+      <div class="seg" data-k="flip"><button type="button" data-v="0">على اليسار</button><button type="button" data-v="1">على اليمين</button></div>
+      <label for="nameScale">حجم اسم التلميذ: <span id="nameScaleV"></span></label>
+      <input type="range" id="nameScale" min="80" max="130" step="5">
+      <label for="footNote">عبارة أسفل الاسم (اختيارية)</label>
+      <input type="text" id="footNote" maxlength="32" placeholder="مثال: الموسم 2026 / 2027">
+
+      <label>الألوان: اختر الجزء ثم اللون</label>
+      <div class="colorpanel">
+        <div class="seg" id="colorParts"></div>
+        <div class="palette" id="palette"></div>
+        <div class="sl"><span>اللون</span><input type="range" id="hslH" min="0" max="359" step="1" style="background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"></div>
+        <div class="sl"><span>القوة</span><input type="range" id="hslS" min="0" max="100" step="1"></div>
+        <div class="sl"><span>الإضاءة</span><input type="range" id="hslL" min="0" max="100" step="1"></div>
+        <button type="button" class="btn sec" style="padding:11px;font-size:.85rem" onclick="themeFrom()">نسّق كل الألوان من اللون المختار</button>
       </div>
       <div style="height:12px"></div>
       <label class="chk"><input type="checkbox" id="showGroup"> إظهار اسم الفوج</label>
       <label class="chk"><input type="checkbox" id="showId"> إظهار رقم التلميذ</label>
       <label class="chk"><input type="checkbox" id="showTeacher"> إظهار اسم الأستاذ</label>
       <label class="chk"><input type="checkbox" id="showPhoto"> ترك مكان لصورة التلميذ</label>
+      <label class="chk"><input type="checkbox" id="showBar"> إظهار الشريط السفلي</label>
+      <label class="chk"><input type="checkbox" id="frame"> إطار ملوّن حول البطاقة</label>
       <button class="btn sec" id="resetBtn" onclick="resetCfg()">إعادة الضبط الافتراضي</button>
     </div>
   </details>
   <div class="count" id="count"></div>
   <div class="sheet" id="sheet"><div class="empty">جارٍ التحميل...</div></div>
+</div>
+
+<div class="modal" id="setM" onclick="if(event.target===this)closeSet()">
+  <div class="box2">
+    <h2>إعدادات البطاقات</h2>
+    <label for="school">اسم المدرسة أو المؤسسة</label>
+    <input type="text" id="school" maxlength="40" placeholder="مثال: مدرسة النجاح للدعم">
+    <label>شعار المدرسة</label>
+    <div class="filebtn"><label class="fb"><i class="fas fa-image"></i> اختيار صورة<input type="file" accept="image/*" id="logoFile"></label><button type="button" onclick="clearLogo()">حذف</button></div>
+    <div id="logoPrev" style="text-align:center;margin-bottom:12px"></div>
+    <label>عدد البطاقات في ورقة A4</label>
+    <div class="seg" id="ppSeg"><button type="button" data-v="10">10<br><small>بالحجم الكامل</small></button><button type="button" data-v="8">8<br><small>هوامش واسعة</small></button><button type="button" data-v="18">18<br><small>بطاقة مصغّرة</small></button></div>
+    <label class="chk"><input type="checkbox" id="cutLines"> خطوط متقطعة للقص</label>
+    <div class="tgt-note" style="margin:6px 0 14px">عند الطباعة اختر المقياس 100% (الحجم الفعلي) وورق A4، حتى لا يصغّر الهاتف البطاقات.</div>
+    <button type="button" class="btn" onclick="closeSet()">تم</button>
+  </div>
 </div>
 
 <script src="qr.js"></script>
@@ -173,7 +235,7 @@ const putPhoto=(id,data)=>new Promise(res=>{if(!pdb)return res(false);const tx=p
 const delPhoto=id=>new Promise(res=>{if(!pdb)return res(false);const tx=pdb.transaction("photos","readwrite");tx.objectStore("photos").delete(id);tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);});
 
 /* ───── إعدادات التخصيص: افتراضي + تصميم خاص لكل فوج ───── */
-const DEFAULTS={school:"",teacher:"",owner:"",logo:"",bg:"",bgOp:15,c1:"#14275f",c2:"#2563eb",acc:"#f59e0b",ctext:"#0f172a",cbg:"#ffffff",showGroup:true,showId:true,showTeacher:true,showPhoto:false};
+const DEFAULTS={school:"",teacher:"",owner:"",logo:"",bg:"",bgOp:15,c1:"#14275f",c2:"#2563eb",acc:"#f59e0b",ctext:"#0f172a",cbg:"#ffffff",showGroup:true,showId:true,showTeacher:true,showPhoto:false,hstyle:"grad",pattern:"none",flip:false,frame:false,showBar:true,nameScale:100,footNote:"",perPage:10,cutLines:true};
 const PRESETS=[
  {n:"أزرق",c1:"#14275f",c2:"#2563eb",acc:"#f59e0b",ctext:"#0f172a",cbg:"#ffffff"},
  {n:"أخضر",c1:"#064e3b",c2:"#16a34a",acc:"#facc15",ctext:"#052e16",cbg:"#f0fdf4"},
@@ -182,7 +244,7 @@ const PRESETS=[
  {n:"داكن",c1:"#020617",c2:"#334155",acc:"#38bdf8",ctext:"#f8fafc",cbg:"#0f172a"},
  {n:"ذهبي",c1:"#78350f",c2:"#d97706",acc:"#14275f",ctext:"#451a03",cbg:"#fffbeb"}
 ];
-const TEXT_KEYS=["school","teacher","owner","c1","c2","acc","ctext","cbg"], CHK_KEYS=["showGroup","showId","showTeacher","showPhoto"];
+const TEXT_KEYS=["teacher","owner","footNote"], CHK_KEYS=["showGroup","showId","showTeacher","showPhoto","showBar","frame"], COLOR_KEYS=["c1","c2","acc","ctext","cbg"];
 let cfg=Object.assign({},DEFAULTS), perGroup={}, target="__base";
 function loadCfg(){
   try{const raw=localStorage.getItem("kanashi_card_cfg");
@@ -201,7 +263,46 @@ function syncControls(){
   for(const k of TEXT_KEYS) document.getElementById(k).value=v[k];
   document.getElementById("bgOp").value=v.bgOp;document.getElementById("bgOpV").textContent=v.bgOp+"%";
   for(const k of CHK_KEYS) document.getElementById(k).checked=!!v[k];
+  document.getElementById("nameScale").value=v.nameScale;document.getElementById("nameScaleV").textContent=v.nameScale+"%";
+  document.querySelectorAll(".seg[data-k] button").forEach(b=>{const k=b.parentNode.dataset.k;b.classList.toggle("on",String(k==="flip"?(v.flip?1:0):v[k])===b.dataset.v);});
+  syncColors();
 }
+
+/* ───── اختيار الألوان: لوحة جاهزة + أشرطة (لون، قوة، إضاءة) ───── */
+const PARTS={c1:"الشريط 1",c2:"الشريط 2",acc:"السفلي",ctext:"النص",cbg:"الخلفية"};
+const PALETTE=["#14275f","#1d4ed8","#2563eb","#0ea5e9","#0f766e","#16a34a","#65a30d","#064e3b","#facc15","#f59e0b","#ea580c","#dc2626","#7f1d1d","#db2777","#f472b6","#7c3aed","#3b0764","#78350f","#d6b36a","#64748b","#334155","#0f172a","#000000","#ffffff","#f8fafc","#fffbeb","#f0fdf4","#eff6ff","#faf5ff","#fdf2f8","#fee2e2","#e2e8f0"];
+let part="c1";
+function hexToHsl(h){const n=parseInt(h.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2,d=M-m;let H=0,S=0;
+  if(d){S=d/(1-Math.abs(2*l-1));H=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;H=(H*60+360)%360;}return [Math.round(H),Math.round(S*100),Math.round(l*100)];}
+function hslToHex(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1)))).toString(16).padStart(2,"0");return "#"+f(0)+f(8)+f(4);}
+function paintTracks(){const h=+hslH.value,s=+hslS.value,l=+hslL.value;
+  hslS.style.background=`linear-gradient(to right,${hslToHex(h,0,l)},${hslToHex(h,100,l)})`;
+  hslL.style.background=`linear-gradient(to right,#000,${hslToHex(h,s,50)},#fff)`;}
+function syncColors(keepSliders){
+  const v=view();
+  document.getElementById("colorParts").innerHTML=COLOR_KEYS.map(k=>`<button type="button" class="${k===part?"on":""}" onclick="pickPart('${k}')"><i class="dot" style="background:${v[k]}"></i>${PARTS[k]}</button>`).join("");
+  document.getElementById("palette").innerHTML=PALETTE.map(c=>`<button type="button" aria-label="${c}" class="${String(v[part]).toLowerCase()===c?"on":""}" style="background:${c}" onclick="setColor('${c}')"></button>`).join("");
+  if(!keepSliders){const [h,s,l]=hexToHsl(v[part]);hslH.value=h;hslS.value=s;hslL.value=l;}
+  paintTracks();
+}
+function pickPart(k){part=k;syncColors();}
+function setColor(c,keepSliders){setVal(part,c);saveCfg();refreshTargetUI();syncColors(keepSliders);render();}
+function themeFrom(){const [h,s]=hexToHsl(view()[part]),S=Math.max(s,35);
+  const t={c1:hslToHex(h,S,20),c2:hslToHex(h,S,46),acc:(h>=25&&h<=65)?"#14275f":"#f59e0b",ctext:hslToHex(h,Math.min(S,60),12),cbg:hslToHex(h,70,98)};
+  for(const k of COLOR_KEYS)setVal(k,t[k]);saveCfg();refreshTargetUI();syncControls();render();}
+
+/* ───── نافذة الإعدادات ───── */
+function openSet(){syncSet();document.getElementById("setM").classList.add("open");}
+function closeSet(){document.getElementById("setM").classList.remove("open");}
+function syncSet(){
+  document.getElementById("school").value=cfg.school;
+  document.getElementById("cutLines").checked=cfg.cutLines!==false;
+  document.getElementById("logoPrev").innerHTML=cfg.logo?`<img alt="" src="${cfg.logo}" style="max-height:60px;max-width:160px;object-fit:contain">`:"";
+  document.querySelectorAll("#ppSeg button").forEach(b=>b.classList.toggle("on",Number(b.dataset.v)===Number(cfg.perPage)));
+}
+/* اسم المدرسة وشعارها عامّان لكل الأفواج */
+function setIdentity(k,v){cfg[k]=v;for(const g in perGroup)delete perGroup[g][k];saveCfg();refreshTargetUI();render();syncSet();}
+function clearLogo(){setIdentity("logo","");}
 function refreshTargetUI(){
   const sel=document.getElementById("target");
   sel.innerHTML='<option value="__base">التصميم الافتراضي (لكل الأفواج)</option>'+groups.map(g=>`<option value="${esc(g.name)}">${hasOwn(g.name)?"★ ":""}${esc(g.name)}</option>`).join("");
@@ -214,6 +315,12 @@ function refreshTargetUI(){
 }
 function bindControls(){
   document.getElementById("target").addEventListener("change",e=>{target=e.target.value;syncControls();refreshTargetUI();});
+  document.getElementById("school").addEventListener("input",e=>{cfg.school=e.target.value;for(const g in perGroup)delete perGroup[g].school;saveCfg();refreshTargetUI();render();});
+  document.getElementById("cutLines").addEventListener("change",e=>{cfg.cutLines=e.target.checked;saveCfg();render();});
+  document.querySelectorAll("#ppSeg button").forEach(b=>b.addEventListener("click",()=>{cfg.perPage=Number(b.dataset.v);saveCfg();syncSet();render();}));
+  document.querySelectorAll(".seg[data-k] button").forEach(b=>b.addEventListener("click",()=>{const k=b.parentNode.dataset.k;setVal(k,k==="flip"?b.dataset.v==="1":b.dataset.v);saveCfg();refreshTargetUI();syncControls();render();}));
+  document.getElementById("nameScale").addEventListener("input",e=>{setVal("nameScale",Number(e.target.value));document.getElementById("nameScaleV").textContent=e.target.value+"%";saveCfg();refreshTargetUI();render();});
+  for(const id of ["hslH","hslS","hslL"]) document.getElementById(id).addEventListener("input",()=>setColor(hslToHex(+hslH.value,+hslS.value,+hslL.value),true));
   for(const k of TEXT_KEYS) document.getElementById(k).addEventListener("input",e=>{
     setVal(k,e.target.value);
     if(k==="teacher"&&target==="__base"&&e.target.value.trim()){try{localStorage.setItem("kanashi_user_name",e.target.value.trim());}catch(_){}}
@@ -224,8 +331,8 @@ function bindControls(){
   document.getElementById("bgFile").addEventListener("change",e=>pickImg(e,"bg",1100,"image/jpeg"));
   document.getElementById("presets").innerHTML=PRESETS.map((p,i)=>`<div class="pre" title="${p.n}" style="background:linear-gradient(to left,${p.c1},${p.c2})" onclick="applyPreset(${i})"></div>`).join("");
 }
-function applyPreset(i){const p=PRESETS[i];for(const k of ["c1","c2","acc","ctext","cbg"])setVal(k,p[k]);syncControls();saveCfg();refreshTargetUI();render();}
-function resetCfg(){if(!confirm("إعادة تخصيص البطاقة إلى الشكل الافتراضي؟"))return;cfg=Object.assign({},DEFAULTS);syncControls();saveCfg();refreshTargetUI();render();}
+function applyPreset(i){const p=PRESETS[i];for(const k of COLOR_KEYS)setVal(k,p[k]);syncControls();saveCfg();refreshTargetUI();render();}
+function resetCfg(){if(!confirm("إعادة تخصيص البطاقة إلى الشكل الافتراضي؟"))return;cfg=Object.assign({},DEFAULTS,{school:cfg.school,logo:cfg.logo,teacher:cfg.teacher,perPage:cfg.perPage});syncControls();saveCfg();refreshTargetUI();render();}
 function delGroupDesign(){if(target==="__base"||!confirm("حذف تصميم هذا الفوج وإرجاعه للتصميم الافتراضي؟"))return;delete perGroup[target];saveCfg();syncControls();refreshTargetUI();render();}
 function clearImg(k){setVal(k,"");saveCfg();refreshTargetUI();render();}
 function pickImg(e,key,max,type){
@@ -236,7 +343,7 @@ function pickImg(e,key,max,type){
     c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
     const x=c.getContext("2d");if(type==="image/jpeg"){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);}
     x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    setVal(key,c.toDataURL(type,0.82));saveCfg();refreshTargetUI();render();
+    if(key==="logo")setIdentity("logo",c.toDataURL(type,0.82));else{setVal(key,c.toDataURL(type,0.82));saveCfg();refreshTargetUI();render();}
   };
   img.onerror=()=>{URL.revokeObjectURL(url);alert("تعذر قراءة الصورة.");};
   img.src=url;
@@ -261,6 +368,14 @@ async function removePhoto(id){await delPhoto(id);delete photos[id];render();}
 
 /* اسم المدرسة الطويل يصغُر ويلتف على سطرين بدل أن يُقطع بنقاط */
 const schoolMM=n=>n.length>40?2.7:n.length>30?3:n.length>22?3.4:3.8;
+function patternURL(kind,color){
+  let p="";
+  if(kind==="dots")p='<pattern id="p" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="4" fill="'+color+'"/></pattern>';
+  else if(kind==="lines")p='<pattern id="p" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="34" fill="'+color+'"/></pattern>';
+  else if(kind==="grid")p='<pattern id="p" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" fill="none" stroke="'+color+'" stroke-width="3"/></pattern>';
+  const body=kind==="circles"?'<g fill="none" stroke="'+color+'" stroke-width="16"><circle cx="1012" cy="638" r="110"/><circle cx="1012" cy="638" r="190"/><circle cx="1012" cy="638" r="270"/><circle cx="0" cy="130" r="90"/><circle cx="0" cy="130" r="160"/></g>':'<rect width="1012" height="638" fill="url(#p)"/>';
+  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1012" height="638" viewBox="0 0 1012 638"><defs>'+p+'</defs><g opacity="0.13">'+body+'</g></svg>');
+}
 const PERSON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
 function cardHTML(s){
   const e=eff(s._g||s.group), ph=!!e.showPhoto, pic=photos[s.id];
@@ -271,19 +386,20 @@ function cardHTML(s){
   const photoBtns=ph?`<label class="dl">${pic?"تغيير الصورة":"إضافة صورة"}<input type="file" accept="image/*" onchange="pickPhoto(event,${s.id})"></label>${pic?`<button class="dl del" onclick="removePhoto(${s.id})">حذف الصورة</button>`:""}`:"";
   return `
    <div class="cardbox">
-    <div class="id-card${ph?" hasph":""}" style="${vars}">
+    <div class="id-card${ph?" hasph":""}${e.flip?" flip":""}${e.frame?" framed":""}" style="${vars}">
       ${e.bg?`<img class="id-bgimg" alt="" src="${e.bg}" style="opacity:${e.bgOp/100}">`:""}
-      <div class="id-top">
+      ${e.pattern&&e.pattern!=="none"?`<img class="id-pat" alt="" src="${patternURL(e.pattern,e.c2)}">`:""}
+      <div class="id-top${e.hstyle==="curve"?" id-head-curve":e.hstyle==="light"?" light":""}"${e.hstyle==="solid"?' style="background:var(--c1)"':""}>
         ${e.logo?`<img class="id-logo" alt="" src="${e.logo}">`:""}
         <span class="id-school" style="font-size:${schoolMM(e.school||"كناشي")}mm">${esc(e.school||"كناشي")}</span>
         ${owner}
       </div>
       <div class="id-body">
-        <div class="id-info"><div class="id-name">${esc(s.name)}</div>${e.showGroup?`<div class="id-group">${esc(s.group||"")}</div>`:""}${e.showId?`<div class="id-no">ID ${esc(s.id)}</div>`:""}</div>
+        <div class="id-info"><div class="id-name" style="font-size:${((ph?4.3:5.2)*(e.nameScale||100)/100).toFixed(2)}mm">${esc(s.name)}</div>${e.showGroup?`<div class="id-group">${esc(s.group||"")}</div>`:""}${e.footNote?`<div class="id-foot">${esc(e.footNote)}</div>`:""}${e.showId?`<div class="id-no">ID ${esc(s.id)}</div>`:""}</div>
         ${photoBox}
         <div class="id-qr">${KQR.toSVG(payload(s),{border:1})}</div>
       </div>
-      <div class="id-bar"></div>
+      ${e.showBar!==false?`<div class="id-bar"></div>`:""}
     </div>
     <div class="actions"><button class="dl" onclick="downloadPng(${s.id})">تحميل البطاقة كصورة PNG</button>${photoBtns}</div>
    </div>`;
@@ -294,7 +410,12 @@ function render(){
   document.getElementById("count").textContent=list.length+" بطاقة";
   const sheet=document.getElementById("sheet");
   if(!list.length){sheet.innerHTML='<div class="empty">لا يوجد تلاميذ في هذا الفوج بعد.</div>';return;}
-  sheet.innerHTML=list.map(cardHTML).join("");
+  const per=[8,10,18].includes(Number(cfg.perPage))?Number(cfg.perPage):10, pages=[];
+  for(let i=0;i<list.length;i+=per) pages.push('<div class="pg">'+list.slice(i,i+per).map(cardHTML).join("")+'</div>');
+  sheet.className="sheet pp"+per+(cfg.cutLines===false?" nocut":"");
+  document.getElementById("pageCss").textContent="@media print{@page{size:A4;margin:"+(per===8?10:5)+"mm}}";
+  document.getElementById("count").textContent=list.length+" بطاقة · "+pages.length+" ورقة";
+  sheet.innerHTML=pages.join("");
 }
 
 const loadImg=src=>new Promise(res=>{if(!src)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
@@ -315,16 +436,23 @@ async function downloadPng(id){
   const e=eff(s._g||s.group), ph=!!e.showPhoto;
   const W=1012,H=638,TOP=126, c=document.createElement("canvas"); c.width=W;c.height=H; const x=c.getContext("2d");
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
-  const [logo,bg,pimg]=await Promise.all([loadImg(e.logo),loadImg(e.bg),ph?loadImg(photos[id]):null]);
+  const [logo,bg,pimg,pat]=await Promise.all([loadImg(e.logo),loadImg(e.bg),ph?loadImg(photos[id]):null,e.pattern&&e.pattern!=="none"?loadImg(patternURL(e.pattern,e.c2)):null]);
   const F="Cairo,'Segoe UI',Tahoma,sans-serif";
   x.fillStyle=e.cbg;x.fillRect(0,0,W,H);
   if(bg){const r=Math.max(W/bg.width,H/bg.height),w=bg.width*r,h=bg.height*r;x.globalAlpha=e.bgOp/100;x.drawImage(bg,(W-w)/2,(H-h)/2,w,h);x.globalAlpha=1;}
-  const g=x.createLinearGradient(W,0,0,0);g.addColorStop(0,e.c1);g.addColorStop(1,e.c2);x.fillStyle=g;x.fillRect(0,0,W,TOP);
-  x.fillStyle=e.acc;x.fillRect(0,H-24,W,24);
+  if(pat)x.drawImage(pat,0,0,W,H);
+  const g=x.createLinearGradient(W,0,0,0);g.addColorStop(0,e.c1);g.addColorStop(1,e.c2);
+  const light=e.hstyle==="light";
+  if(light){x.fillStyle=e.c2;x.fillRect(0,TOP-10,W,10);}
+  else{x.fillStyle=e.hstyle==="solid"?e.c1:g;
+    if(e.hstyle==="curve"){x.beginPath();x.moveTo(0,0);x.lineTo(W,0);x.lineTo(W,TOP-42);x.quadraticCurveTo(W,TOP,W/2,TOP);x.quadraticCurveTo(0,TOP,0,TOP-42);x.closePath();x.fill();}
+    else x.fillRect(0,0,W,TOP);}
+  if(e.showBar!==false){x.fillStyle=e.acc;x.fillRect(0,H-24,W,24);}
+  if(e.frame){x.strokeStyle=e.acc;x.lineWidth=28;x.strokeRect(0,0,W,H);}
   x.direction="rtl";x.textBaseline="middle";
   let rx=W-40;
   if(logo){const hh=84,ww=Math.min(170,logo.width*hh/logo.height),hh2=ww*logo.height/logo.width;x.drawImage(logo,rx-ww,(TOP-hh2)/2,ww,hh2);rx-=ww+22;}
-  x.fillStyle="#fff";x.textAlign="right";
+  x.fillStyle=light?e.c1:"#fff";x.textAlign="right";
   { const sch=e.school||"كناشي", hasL=!!(((e.showTeacher!==false)&&e.teacher)||e.owner), avail=Math.max(200,rx-(hasL?350:60));
     let fz=46; x.font="900 "+fz+"px "+F;
     while(x.measureText(sch).width>avail&&fz>30){fz-=2;x.font="900 "+fz+"px "+F;}
@@ -339,19 +467,22 @@ async function downloadPng(id){
   if(tName&&e.owner){x.font="700 30px "+F;x.fillText(tName,40,TOP/2-16,300);x.globalAlpha=.85;x.font="500 24px "+F;x.fillText(e.owner,40,TOP/2+22,300);x.globalAlpha=1;}
   else if(tName){x.font="700 30px "+F;x.fillText(tName,40,TOP/2,300);}
   else if(e.owner){x.font="600 26px "+F;x.fillText(e.owner,40,TOP/2,300);}
-  // QR على خلفية بيضاء (يتقلص عند وجود مكان للصورة)
-  const qs=ph?340:400, qy=ph?TOP+64:TOP+22;
-  x.fillStyle="#fff";rr(x,34,qy,qs+20,qs+20,22);x.fill();
-  KQR.draw(x,44,qy+10,qs,payload(s),{border:1});
-  if(ph) drawPhotoBox(x,pimg,W-40-220,TOP+84,220,280);
-  const nameR=ph?738:W-50, nameW=ph?300:520, fs=ph?52:60, lh=ph?64:76, ty=ph?TOP+96:TOP+110;
-  x.fillStyle=e.ctext;x.textAlign="right";x.font="900 "+fs+"px "+F;
+  // QR على خلفية بيضاء (يتقلص عند وجود مكان للصورة) — نفس ترتيب المعاينة
+  const qs=ph?340:400, qy=ph?TOP+64:TOP+22, qx=e.flip?W-34-(qs+20):34;
+  x.fillStyle="#fff";rr(x,qx,qy,qs+20,qs+20,22);x.fill();
+  KQR.draw(x,qx+10,qy+10,qs,payload(s),{border:1});
+  if(ph) drawPhotoBox(x,pimg,e.flip?qx-24-220:qx+qs+20+24,TOP+84,220,280);
+  const k=(e.nameScale||100)/100;
+  const nameR=e.flip?(ph?qx-24-220-24:qx-30):W-50, nameW=ph?300:520, fs=Math.round((ph?52:60)*k), lh=Math.round((ph?64:76)*k), ty=ph?TOP+96:TOP+110;
+  x.fillStyle=e.ctext;x.textAlign="right";x.direction="rtl";x.font="900 "+fs+"px "+F;
   const words=String(s.name).split(" "),lines=[""];
   words.forEach(w=>{const t=(lines[lines.length-1]+" "+w).trim();if(x.measureText(t).width>nameW-40&&lines[lines.length-1]){lines.push(w)}else{lines[lines.length-1]=t}});
-  const nl=Math.min(lines.length,3);
-  lines.slice(0,3).forEach((ln,i)=>x.fillText(ln,nameR,ty+i*lh,nameW));
-  if(e.showGroup){x.globalAlpha=.7;x.font="700 "+(ph?34:38)+"px "+F;x.fillText(s.group||"",nameR,ty+nl*lh+14,nameW);x.globalAlpha=1;}
-  if(e.showId){x.globalAlpha=.5;x.direction="ltr";x.textAlign="right";x.font="600 30px "+F;x.fillText("ID "+s.id,W-50,H-62);x.globalAlpha=1;}
+  const nl=Math.min(lines.length,e.footNote?2:3);
+  lines.slice(0,nl).forEach((ln,i)=>x.fillText(ln,nameR,ty+i*lh,nameW));
+  let yy=ty+nl*lh+14;
+  if(e.showGroup){x.globalAlpha=.7;x.font="700 "+(ph?34:38)+"px "+F;x.fillText(s.group||"",nameR,yy,nameW);x.globalAlpha=1;yy+=52;}
+  if(e.footNote){x.globalAlpha=.65;x.font="700 30px "+F;x.fillText(e.footNote,nameR,yy,nameW);x.globalAlpha=1;}
+  if(e.showId){x.globalAlpha=.5;x.direction="ltr";x.textAlign="right";x.font="600 30px "+F;x.fillText("ID "+s.id,nameR,H-62);x.globalAlpha=1;}
   c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="بطاقة_"+String(s.name).replace(/[^؀-ۿa-zA-Z0-9]+/g,"_")+".png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);},"image/png");
 }
 

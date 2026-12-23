@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="theme.js"></script><script src="license.js"></script><script src="guard.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل التحديثات - كناشي</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="icons.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:14px;background:#f1f5f9;color:#0f172a;font-family:'Cairo','Segoe UI',Tahoma,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding-bottom:30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.back{width:44px;height:44px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;color:#0f172a;text-decoration:none}
+h1{font-size:1.15rem;margin:0;font-weight:900}
+.up{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.up.new{border:2px solid #2563eb}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900}
+.hd small{color:#64748b;font-weight:700}
+.tag{background:#2563eb;color:#fff;border-radius:99px;padding:1px 10px;font-size:.72rem;margin-inline-start:8px}
+ul{margin:8px 0 0;padding:0 18px;line-height:1.9;font-weight:600;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="home.html" aria-label="رجوع"><i class="fas fa-chevron-right"></i></a><h1>سجل التحديثات</h1></div>
+  <div id="list" data-noi18n></div>
+</div>
+<script src="updates.js"></script>
+<script>
+document.getElementById("list").innerHTML = (window.KUPDATES || []).map((u, i) =>
+  '<section class="up' + (i ? "" : " new") + '"><div class="hd"><span>التحديث ' + u.n + (i ? "" : '<span class="tag">الأحدث</span>') + '</span><small>' + u.date + '</small></div><ul>' +
+  u.items.map(t => "<li>" + t + "</li>").join("") + "</ul></section>").join("");
+</script>
+<script src="pwa.js" defer></script>
+</body>
+</html>
