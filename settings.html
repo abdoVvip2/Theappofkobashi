@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="theme.js"></script><script src="license.js"></script><script src="guard.js"></script>
+<script src="i18n-fr.js"></script><script src="i18n.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإعدادات - كناشي</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="icons.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:#f1f5f9;color:#0f172a;font-family:'Cairo','Segoe UI',Tahoma,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding-bottom:30px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.back{width:44px;height:44px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;color:#0f172a;text-decoration:none}
+h1{font-size:1.15rem;margin:0;font-weight:900;flex:1}
+#saved{font-size:.8rem;font-weight:800;color:#16a34a;visibility:hidden}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 4px;font-weight:900}
+.note{color:#64748b;font-size:.8rem;font-weight:600;line-height:1.7;margin:0 0 12px}
+label{display:block;font-weight:800;font-size:.85rem;color:#475569;margin-bottom:6px}
+input[type=text]{width:100%;padding:13px 14px;border:2px solid #e2e8f0;border-radius:14px;font:inherit;font-weight:700;font-size:1rem;margin-bottom:12px;background:#fff;color:#0f172a}
+.logo{display:flex;align-items:center;gap:10px}
+#prev{width:64px;height:64px;border-radius:14px;border:2px dashed #cbd5e1;background:#f8fafc;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;color:#94a3b8;font-size:.7rem;font-weight:700}
+#prev img{width:100%;height:100%;object-fit:contain}
+.pick{flex:1;margin:0;text-align:center;background:#eff6ff;color:#2563eb;border-radius:12px;padding:12px;cursor:pointer;font-weight:800;font-size:.95rem}
+#del{border:none;background:#fee2e2;color:#b91c1c;border-radius:12px;padding:12px 14px;font:inherit;font-weight:800;cursor:pointer}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.seg button{border:2px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:14px;padding:10px 4px;font:inherit;font-weight:900;cursor:pointer;line-height:1.4}
+.seg button small{display:block;font-size:.68rem;font-weight:700;color:#64748b}
+.seg button.on{border-color:#2563eb;background:#eff6ff;color:#2563eb}
+.chk{display:flex;align-items:center;gap:8px;margin:0 0 10px;min-height:32px}
+.chk input{width:22px;height:22px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:none;border-top:1px solid #e2e8f0;background:none;color:#0f172a;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;text-align:start;padding:0 2px}
+h2+.row{border-top:none}
+.row i{width:22px;text-align:center;color:#2563eb}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="home.html" aria-label="رجوع"><i class="fas fa-chevron-right"></i></a><h1>الإعدادات</h1><span id="saved" role="status">تم الحفظ</span></div>
+
+  <div class="card">
+    <h2>المدرسة أو المركز</h2>
+    <p class="note">يظهر الاسم والشعار على البطاقات والإيصالات. وفي اشتراك المراكز يظهر أيضًا على التقارير وكل الوثائق.</p>
+    <label for="school">الاسم</label>
+    <input type="text" id="school" maxlength="40" placeholder="مثال: مركز النجاح للدعم">
+    <label>الشعار (اختياري)</label>
+    <div class="logo"><div id="prev"></div><label class="pick">اختيار صورة<input type="file" accept="image/*" id="file" hidden></label><button type="button" id="del">حذف</button></div>
+  </div>
+
+  <div class="card">
+    <h2>الأستاذ</h2>
+    <label for="teacher">الاسم</label>
+    <input type="text" id="teacher" maxlength="40" placeholder="مثال: أ. كريم بن علي" style="margin-bottom:0">
+  </div>
+
+  <div class="card">
+    <h2>طباعة البطاقات</h2>
+    <label>عدد البطاقات في ورقة A4</label>
+    <div class="seg" id="pp">
+      <button type="button" data-v="10">10<small>بالحجم الكامل</small></button>
+      <button type="button" data-v="8">8<small>هوامش واسعة</small></button>
+      <button type="button" data-v="18">18<small>مصغّرة</small></button>
+    </div>
+    <label class="chk"><input type="checkbox" id="cut"> خطوط متقطعة للقص</label>
+    <p class="note" style="margin:0">عند الطباعة اختر المقياس 100% (الحجم الفعلي) وورق A4، حتى لا يصغّر الهاتف البطاقات.</p>
+  </div>
+
+  <div class="card">
+    <h2>التطبيق</h2>
+    <button type="button" class="row" onclick="KTheme.toggle()"><i data-theme-icon class="fas fa-moon"></i> الوضع الليلي</button>
+    <a class="row" href="lock.html"><i class="fas fa-lock"></i> قفل التطبيق</a>
+    <a class="row" href="backup.html"><i class="fas fa-cloud-arrow-up"></i> نسخ احتياطي</a>
+    <a class="row" href="updates.html"><i class="fas fa-rotate"></i> سجل التحديثات</a>
+  </div>
+</div>
+<script src="profile.js"></script>
+<script>
+const KEY="kanashi_card_cfg", $=id=>document.getElementById(id);
+function read(){try{const o=JSON.parse(localStorage.getItem(KEY)||"{}");return o&&typeof o==="object"?o:{};}catch(e){return {};}}
+let timer;
+/* يحفظ مفتاحًا واحدًا دون المساس ببقية تصميم البطاقات. shared: يلغي القيم الخاصة بالأفواج */
+function write(k,v,shared){
+  try{const c=read();c[k]=v;if(shared&&c.perGroup)for(const g in c.perGroup)delete c.perGroup[g][k];
+    localStorage.setItem(KEY,JSON.stringify(c));}
+  catch(e){alert("تعذّر الحفظ: الصورة كبيرة والذاكرة ممتلئة. جرّب شعارًا أصغر.");return false;}
+  $("saved").style.visibility="visible";clearTimeout(timer);timer=setTimeout(()=>$("saved").style.visibility="hidden",1500);return true;
+}
+function paint(){
+  const c=read(),per=[8,10,18].includes(Number(c.perPage))?Number(c.perPage):10;
+  $("prev").innerHTML=c.logo?'<img alt="" src="'+KProfile.esc(c.logo)+'">':"<span>بلا شعار</span>";
+  $("del").style.display=c.logo?"":"none";
+  document.querySelectorAll("#pp button").forEach(b=>b.classList.toggle("on",Number(b.dataset.v)===per));
+  $("cut").checked=c.cutLines!==false;
+}
+function fill(){
+  let user="";try{user=localStorage.getItem("kanashi_user_name")||"";}catch(e){}
+  $("school").value=read().school||"";$("teacher").value=user||read().teacher||"";paint();
+}
+$("school").addEventListener("input",e=>write("school",e.target.value,true));
+$("teacher").addEventListener("input",e=>{const v=e.target.value.trim();write("teacher",v);
+  if(v){try{localStorage.setItem("kanashi_user_name",v);}catch(_){}}});
+$("file").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  const d=await KProfile.pickLogo(f);if(!d){alert("تعذّر قراءة الصورة.");return;}if(write("logo",d,true))paint();});
+$("del").addEventListener("click",()=>{if(write("logo","",true))paint();});
+document.querySelectorAll("#pp button").forEach(b=>b.addEventListener("click",()=>{if(write("perPage",Number(b.dataset.v)))paint();}));
+$("cut").addEventListener("change",e=>write("cutLines",e.target.checked));
+window.addEventListener("pageshow",fill);
+fill();
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

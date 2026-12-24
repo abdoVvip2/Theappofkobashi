@@ -35,7 +35,7 @@ select,input[type=text]{width:100%;padding:13px 12px;border:2px solid #e2e8f0;bo
 .id-no{white-space:nowrap}
 .id-card.hasph .id-foot,.id-card.hasph .id-no{font-size:2.2mm}
 .count{color:var(--slate);font-weight:700;font-size:.85rem;margin:4px 2px 12px}
-.setbtn{margin-inline-start:auto;border:1px solid #e2e8f0;background:var(--white);border-radius:14px;height:44px;padding:0 14px;font:inherit;font-weight:800;font-size:.9rem;color:var(--dark);cursor:pointer;display:flex;align-items:center;gap:8px}
+.setbtn{margin-inline-start:auto;border:1px solid #e2e8f0;background:var(--white);border-radius:14px;height:44px;padding:0 14px;font:inherit;font-weight:800;font-size:.9rem;color:var(--dark);cursor:pointer;display:flex;align-items:center;gap:8px;display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none}
 .modal{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.6);display:none;align-items:flex-end;justify-content:center}
 .modal.open{display:flex}
 .modal .box2{background:var(--white);width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 24px}
@@ -122,7 +122,7 @@ label.dl{cursor:pointer;margin:0;font-size:.8rem;color:var(--blue)}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a class="back" href="home.html" aria-label="رجوع">›</a><h1>بطاقات التلاميذ (QR)</h1><button type="button" class="setbtn" onclick="openSet()"><i class="fas fa-sliders"></i> إعدادات</button></div>
+  <div class="top"><a class="back" href="home.html" aria-label="رجوع">›</a><h1>بطاقات التلاميذ (QR)</h1><a class="setbtn" href="settings.html"><i class="fas fa-sliders"></i> الإعدادات</a></div>
 
   <div class="panel">
     <label for="grp">الفوج</label>
@@ -182,22 +182,6 @@ label.dl{cursor:pointer;margin:0;font-size:.8rem;color:var(--blue)}
   </details>
   <div class="count" id="count"></div>
   <div class="sheet" id="sheet"><div class="empty">جارٍ التحميل...</div></div>
-</div>
-
-<div class="modal" id="setM" onclick="if(event.target===this)closeSet()">
-  <div class="box2">
-    <h2>إعدادات البطاقات</h2>
-    <label for="school">اسم المدرسة أو المؤسسة</label>
-    <input type="text" id="school" maxlength="40" placeholder="مثال: مدرسة النجاح للدعم">
-    <label>شعار المدرسة</label>
-    <div class="filebtn"><label class="fb"><i class="fas fa-image"></i> اختيار صورة<input type="file" accept="image/*" id="logoFile"></label><button type="button" onclick="clearLogo()">حذف</button></div>
-    <div id="logoPrev" style="text-align:center;margin-bottom:12px"></div>
-    <label>عدد البطاقات في ورقة A4</label>
-    <div class="seg" id="ppSeg"><button type="button" data-v="10">10<br><small>بالحجم الكامل</small></button><button type="button" data-v="8">8<br><small>هوامش واسعة</small></button><button type="button" data-v="18">18<br><small>بطاقة مصغّرة</small></button></div>
-    <label class="chk"><input type="checkbox" id="cutLines"> خطوط متقطعة للقص</label>
-    <div class="tgt-note" style="margin:6px 0 14px">عند الطباعة اختر المقياس 100% (الحجم الفعلي) وورق A4، حتى لا يصغّر الهاتف البطاقات.</div>
-    <button type="button" class="btn" onclick="closeSet()">تم</button>
-  </div>
 </div>
 
 <script src="qr.js"></script>
@@ -291,18 +275,6 @@ function themeFrom(){const [h,s]=hexToHsl(view()[part]),S=Math.max(s,35);
   const t={c1:hslToHex(h,S,20),c2:hslToHex(h,S,46),acc:(h>=25&&h<=65)?"#14275f":"#f59e0b",ctext:hslToHex(h,Math.min(S,60),12),cbg:hslToHex(h,70,98)};
   for(const k of COLOR_KEYS)setVal(k,t[k]);saveCfg();refreshTargetUI();syncControls();render();}
 
-/* ───── نافذة الإعدادات ───── */
-function openSet(){syncSet();document.getElementById("setM").classList.add("open");}
-function closeSet(){document.getElementById("setM").classList.remove("open");}
-function syncSet(){
-  document.getElementById("school").value=cfg.school;
-  document.getElementById("cutLines").checked=cfg.cutLines!==false;
-  document.getElementById("logoPrev").innerHTML=cfg.logo?`<img alt="" src="${cfg.logo}" style="max-height:60px;max-width:160px;object-fit:contain">`:"";
-  document.querySelectorAll("#ppSeg button").forEach(b=>b.classList.toggle("on",Number(b.dataset.v)===Number(cfg.perPage)));
-}
-/* اسم المدرسة وشعارها عامّان لكل الأفواج */
-function setIdentity(k,v){cfg[k]=v;for(const g in perGroup)delete perGroup[g][k];saveCfg();refreshTargetUI();render();syncSet();}
-function clearLogo(){setIdentity("logo","");}
 function refreshTargetUI(){
   const sel=document.getElementById("target");
   sel.innerHTML='<option value="__base">التصميم الافتراضي (لكل الأفواج)</option>'+groups.map(g=>`<option value="${esc(g.name)}">${hasOwn(g.name)?"★ ":""}${esc(g.name)}</option>`).join("");
@@ -313,11 +285,10 @@ function refreshTargetUI(){
   else{note.textContent=hasOwn(target)?"لهذا الفوج تصميم خاص به.":"هذا الفوج يستعمل التصميم الافتراضي. أي تعديل تجريه الآن يصير خاصًا به وحده.";
        del.style.display=hasOwn(target)?"":"none";rst.style.display="none";}
 }
+/* عند الرجوع من صفحة الإعدادات نعيد التحميل حتى لا تُكتب القيم القديمة فوق الجديدة */
+window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
 function bindControls(){
   document.getElementById("target").addEventListener("change",e=>{target=e.target.value;syncControls();refreshTargetUI();});
-  document.getElementById("school").addEventListener("input",e=>{cfg.school=e.target.value;for(const g in perGroup)delete perGroup[g].school;saveCfg();refreshTargetUI();render();});
-  document.getElementById("cutLines").addEventListener("change",e=>{cfg.cutLines=e.target.checked;saveCfg();render();});
-  document.querySelectorAll("#ppSeg button").forEach(b=>b.addEventListener("click",()=>{cfg.perPage=Number(b.dataset.v);saveCfg();syncSet();render();}));
   document.querySelectorAll(".seg[data-k] button").forEach(b=>b.addEventListener("click",()=>{const k=b.parentNode.dataset.k;setVal(k,k==="flip"?b.dataset.v==="1":b.dataset.v);saveCfg();refreshTargetUI();syncControls();render();}));
   document.getElementById("nameScale").addEventListener("input",e=>{setVal("nameScale",Number(e.target.value));document.getElementById("nameScaleV").textContent=e.target.value+"%";saveCfg();refreshTargetUI();render();});
   for(const id of ["hslH","hslS","hslL"]) document.getElementById(id).addEventListener("input",()=>setColor(hslToHex(+hslH.value,+hslS.value,+hslL.value),true));
@@ -327,7 +298,6 @@ function bindControls(){
     saveCfg();refreshTargetUI();render();});
   document.getElementById("bgOp").addEventListener("input",e=>{setVal("bgOp",Number(e.target.value));document.getElementById("bgOpV").textContent=e.target.value+"%";saveCfg();refreshTargetUI();render();});
   for(const k of CHK_KEYS) document.getElementById(k).addEventListener("change",e=>{setVal(k,e.target.checked);saveCfg();refreshTargetUI();render();});
-  document.getElementById("logoFile").addEventListener("change",e=>pickImg(e,"logo",320,"image/png"));
   document.getElementById("bgFile").addEventListener("change",e=>pickImg(e,"bg",1100,"image/jpeg"));
   document.getElementById("presets").innerHTML=PRESETS.map((p,i)=>`<div class="pre" title="${p.n}" style="background:linear-gradient(to left,${p.c1},${p.c2})" onclick="applyPreset(${i})"></div>`).join("");
 }
@@ -343,7 +313,7 @@ function pickImg(e,key,max,type){
     c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
     const x=c.getContext("2d");if(type==="image/jpeg"){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);}
     x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    if(key==="logo")setIdentity("logo",c.toDataURL(type,0.82));else{setVal(key,c.toDataURL(type,0.82));saveCfg();refreshTargetUI();render();}
+    setVal(key,c.toDataURL(type,0.82));saveCfg();refreshTargetUI();render();
   };
   img.onerror=()=>{URL.revokeObjectURL(url);alert("تعذر قراءة الصورة.");};
   img.src=url;
