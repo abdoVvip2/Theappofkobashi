@@ -102,7 +102,7 @@
         .btn-dl { background: #fef2f2; color: #dc2626; }
 
         /* ── FAB ── */
-        .fab {
+        .fab:not(i) {
             position: fixed; bottom: 28px; left: 24px;
             width: 62px; height: 62px;
             background: var(--blue); color: white;
@@ -112,7 +112,7 @@
             display: flex; align-items: center; justify-content: center;
             transition: 0.2s;
         }
-        .fab:active { transform: scale(0.88) rotate(90deg); }
+        .fab:not(i):active { transform: scale(0.88) rotate(90deg); }
 
         /* ── MODAL base ── */
         .modal {
